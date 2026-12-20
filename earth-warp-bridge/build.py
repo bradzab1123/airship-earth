@@ -1,4 +1,4 @@
-"""Build earth-warp-bridge-<version>.jar.
+"""Build server-mods/earth-warp-bridge-<version>.jar.
 
 Compiles against the mods in the CurseForge instance, so it needs no Gradle and
 no downloads: just JDK 21 and the "Airship Earth" instance.
@@ -59,7 +59,10 @@ def main():
             for f in sorted(root.rglob("*")):
                 if f.is_file():
                     files[f.relative_to(root).as_posix()] = f.read_bytes()
-        out = HERE / f"earth-warp-bridge-{version}.jar"
+        # Server and pack both read from server-mods/, so keep exactly one version there
+        out = HERE.parent / "server-mods" / f"earth-warp-bridge-{version}.jar"
+        for old in out.parent.glob("earth-warp-bridge-*.jar"):
+            old.unlink()
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             for name, body in files.items():
                 z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), body, zipfile.ZIP_DEFLATED)

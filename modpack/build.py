@@ -23,9 +23,7 @@ def main():
         files.append({"projectID": b["project"], "fileID": b["file"], "required": True})
     else:
         toml = (BRIDGE / "resources/META-INF/neoforge.mods.toml").read_text(encoding="utf-8")
-        jar = BRIDGE / f"earth-warp-bridge-{re.search(r'^version = .(.+?).$', toml, re.M).group(1)}.jar"
-        if not jar.exists():
-            jar = HERE.parent / "server-mods" / jar.name  # where the public repo keeps it
+        jar = HERE.parent / "server-mods" / f"earth-warp-bridge-{re.search(r'^version = .(.+?).$', toml, re.M).group(1)}.jar"
         extra[f"overrides/mods/{jar.name}"] = jar.read_bytes()
         suffix = "-friends"
     manifest = {

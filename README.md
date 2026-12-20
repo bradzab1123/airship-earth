@@ -101,7 +101,8 @@ You can also write a place on a sign aboard your airship and sneak + right-click
 ## Build it yourself
 
 - `python modpack/build.py` makes the pack zip in `modpack/dist/`.
-- `python earth-warp-bridge/build.py` rebuilds the mod. It needs JDK 21 and an installed copy of the pack in the CurseForge app. Set the `INSTANCE` environment variable to the profile's folder if it isn't named "Airship Earth". Copy the new jar to `server-mods/`.
+- `python earth-warp-bridge/build.py` rebuilds the mod. It needs JDK 21 and an installed copy of the pack in the CurseForge app. Set the `INSTANCE` environment variable to the profile's folder if it isn't named "Airship Earth". The new jar goes in `server-mods/`.
+- [RELEASING.md](RELEASING.md) covers publishing and updating.
 
 ## Licence and credits
 
