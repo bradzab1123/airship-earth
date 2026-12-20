@@ -7,6 +7,7 @@ A Create modpack: build airships, then warp them to real places on a 1:1 scale E
 - [Play](#play)
 - [Host a server with Docker](#host-a-server-with-docker)
 - [Commands](#commands)
+- [Your first Rift Drive](#your-first-rift-drive)
 - [Build it yourself](#build-it-yourself)
 
 ## Play
@@ -97,6 +98,28 @@ Friends need the same pack version as the server.
 | `/homestead reset <player>` | Operators: let a player choose again |
 
 You can also write a place on a sign aboard your airship and sneak + right-click it.
+
+## Your first Rift Drive
+
+The Rift Drive is what warps your airship. You need the Nether for it, but not the End. Every recipe is in JEI in game: hover over an item and press **R** to see how it's made, or **U** to see what it's used in.
+
+1. **Warp dust:** heated mixing, 2 amethyst shards + 1 ender pearl. Makes 2.
+2. **Warp crystal:** blow air through soul fire onto warp dust (Create's haunting) to get a warp shard, then press the shard.
+3. **Stabiliser ring:** 4 brass sheets, 3 warp crystals and 1 cogwheel.
+4. **Rift lens:** heated compacting, 2 amethyst shards + 1 glass + 1 ender pearl.
+5. **Rift core:** heated mixing, 1 precision mechanism + 2 electron tubes + 2 brass ingots + 2 warp crystals.
+6. **Mk I Rift Drive:** 4 brass casings, 2 stabiliser rings, 1 rift lens, 1 rift core and 1 shaft.
+
+In total that takes 10 amethyst shards and 5 ender pearls, plus the Create parts.
+
+The Mk I can already reach anywhere on Earth. Higher tiers charge and cool down faster.
+
+### Changed from normal AeroWarptics
+
+- **Rift lens** uses an ender pearl instead of end stone powder, so you don't need the End first.
+- **Warp anchor** uses a compass instead of a lodestone.
+- **Rift plotter** no longer needs a relic armillary, folded warp crystals, opened rift lenses or rift casing.
+- 16 other items, including all the Rift Drives, use AeroWarptics' own optional "classic" recipes.
 
 ## Build it yourself
 
