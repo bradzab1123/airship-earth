@@ -1,0 +1,28 @@
+{
+  "name": "Airship Earth",
+  "version": "1.0.0",
+  "author": "Airship Earth",
+  "minecraft": "1.21.1",
+  "neoforge": "21.1.267",
+  "recommendedRamMb": 8192,
+  "bridge": {"project": null, "file": null},
+  "files": [
+    {"name": "Create 6.0.10", "project": 328085, "file": 7963363},
+    {"name": "Create Aeronautics 1.3.3", "project": 676721, "file": 9711672},
+    {"name": "Sable 2.0.6", "project": 1312371, "file": 9043865},
+    {"name": "Earth Platform 0.1.0-beta.90", "project": 1810265, "file": 10014922},
+    {"name": "Create: AeroWarptics 1.4.0", "project": 1659672, "file": 9953657},
+    {"name": "GeckoLib 4.9.6", "project": 388172, "file": 9939003},
+    {"name": "LittleTiles 1.6.0-pre243", "project": 257818, "file": 10054087},
+    {"name": "CreativeCore 2.13.57", "project": 257814, "file": 9949478},
+    {"name": "Create: LittleTiles Compat 1.1.4", "project": 1671233, "file": 9564016},
+    {"name": "Ore Distribution 1.4.0", "project": 1612351, "file": 9374584},
+    {"name": "JEI 19.64.0.455", "project": 238222, "file": 9205121},
+    {"name": "MezzConfig 0.7.1", "project": 1689768, "file": 9527937},
+    {"name": "Inventory Tweaks ReFoxed 1.3.2", "project": 976858, "file": 6407807},
+    {"name": "Sodium 0.8.13", "project": 394468, "file": 8756580},
+    {"name": "Iris 1.8.14-beta.1", "project": 455508, "file": 8242804},
+    {"name": "Photon Shader 1.4", "project": 1312687, "file": 9255112},
+    {"name": "Complementary Reimagined r5.10.1", "project": 627557, "file": 10018745}
+  ]
+}

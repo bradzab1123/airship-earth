@@ -1,0 +1,110 @@
+# Airship Earth
+
+![Pack icon](modpack/listing/icon.png)
+
+A Create modpack: build airships, then warp them to real places on a 1:1 scale Earth. Minecraft 1.21.1, NeoForge.
+
+- [Play](#play)
+- [Host a server with Docker](#host-a-server-with-docker)
+- [Commands](#commands)
+- [Build it yourself](#build-it-yourself)
+
+## Play
+
+1. Install the [CurseForge app](https://www.curseforge.com/download/app). Other launchers have trouble, because Create Aeronautics doesn't allow third-party downloads.
+2. Download the pack zip from this repository's **Releases** page.
+3. In the app, open Minecraft > **Create Custom Profile** > **import**, and pick the zip.
+4. Give the game 8 GB of memory, then play.
+
+For single player, create a world with the **Earth** world type. To join a server, add its address under Multiplayer.
+
+Shaders are included but off. Press **K** to turn them on.
+
+## Host a server with Docker
+
+### What you need
+
+- [Docker](https://docs.docker.com/get-docker/) with Compose
+- 8 GB of memory or more on the machine (the server uses up to 5 GB plus Java's overhead)
+- An internet connection while people explore, because terrain is downloaded as they travel
+- A free CurseForge API key, which the server uses to download the mods
+
+### Set it up
+
+1. Download this repository with `git clone`, or **Code > Download ZIP**, and open a terminal in its folder.
+2. Copy `.env.example` to a new file named `.env`.
+3. Get an API key at [console.curseforge.com](https://console.curseforge.com) under **API Keys**. Paste it into `.env` between the single quotes. Keep the key private.
+4. Read the [Minecraft EULA](https://aka.ms/MinecraftEULA). If you accept it, set `EULA=TRUE` in `.env`.
+5. Put your Minecraft username in `OPS` to be an operator.
+6. Start the server:
+
+   ```
+   docker compose up -d
+   ```
+
+7. Watch the first start. It downloads every mod and takes several minutes. It is ready when a line says `Done`.
+
+   ```
+   docker compose logs -f
+   ```
+
+Join from the same computer at `localhost`, or from your network at that computer's local IP address.
+
+### Let friends join over the internet
+
+Forward TCP port 25565 on your router to the computer running Docker, then give friends your public IP address. Anyone with the address can try to join, so set `ENABLE_WHITELIST=true` and list usernames in `WHITELIST`.
+
+Friends need the same pack version as the server.
+
+### Everyday jobs
+
+| Job | Command |
+|---|---|
+| Stop | `docker compose down` |
+| Start | `docker compose up -d` |
+| Restart after editing `.env` | `docker compose up -d` |
+| Run a server command | `docker compose exec minecraft rcon-cli` |
+| See the log | `docker compose logs -f` |
+
+**Back up:** stop the server and copy the `data` folder. The world is in `data/earth`.
+
+**Update:** back up, get the new version of this repository, then run `docker compose up -d`. Players must update their pack too.
+
+**Change settings:** edit files in `data/config`, then run `docker compose restart`. A setting you edit there is kept unless an update to this repository brings a newer copy of the same file.
+
+**Start a new world:** stop the server and move `data/earth` somewhere else. The Earth world type only applies to a new world.
+
+### If something goes wrong
+
+- **It stops right away asking for a variable:** `EULA` or `CF_API_KEY` is missing from `.env`.
+- **Mod downloads are refused:** check the API key, and that it is inside single quotes.
+- **It runs out of memory:** raise `MEMORY` in `.env`, if the machine has room.
+- **Players are told their mods don't match:** their pack version differs from the server's.
+- **Permission errors in `data` on Linux:** the server runs as user 1000. Run `sudo chown -R 1000:1000 data`.
+- **Terrain is slow the first time:** that is normal. Explored places load from disk afterwards.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/homestead find <name>` | Search towns, mountains and landmarks |
+| `/homestead scout <place or lat lon>` | Visit a place before choosing a home |
+| `/homestead set [name]` | Lock in your home and spawn point. Scouting then turns off |
+| `/homestead status` | Show your home and cooldown |
+| `/home` | Return home (5 second wait, 15 minute cooldown) |
+| `/warpcourse <place or lat lon>` | Set your airship's Rift Drive course |
+| `/warpcourse find <name>` | Search for a destination |
+| `/homestead reset <player>` | Operators: let a player choose again |
+
+You can also write a place on a sign aboard your airship and sneak + right-click it.
+
+## Build it yourself
+
+- `python modpack/build.py` makes the pack zip in `modpack/dist/`.
+- `python earth-warp-bridge/build.py` rebuilds the mod. It needs JDK 21 and an installed copy of the pack in the CurseForge app. Set the `INSTANCE` environment variable to the profile's folder if it isn't named "Airship Earth". Copy the new jar to `server-mods/`.
+
+## Licence and credits
+
+The code here is [MIT](LICENSE). The warp recipes are adapted from [Create: AeroWarptics](https://www.curseforge.com/minecraft/mc-mods/create-aerowarptics) by IceConchy under CC BY-NC-SA 4.0. Other mods are downloaded from CurseForge and Modrinth and belong to their authors. The server runs on [itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server).
+
+Not affiliated with Mojang, Microsoft, or the authors of the mods.

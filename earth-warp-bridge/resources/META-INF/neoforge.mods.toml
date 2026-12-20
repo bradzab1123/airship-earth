@@ -1,0 +1,37 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT (code); CC-BY-NC-SA-4.0 (recipes)"
+
+[[mods]]
+modId = "earthwarpbridge"
+version = "1.2.0"
+displayName = "Earth Warp Bridge"
+description = '''Bridge connecting Earth Platform place names to Create: AeroWarptics Rift Drives, plus balanced /homestead scouting, /home, and survival guards on /earth teleports and survival-friendly warp recipes. Needed on the server (or in single player); clients joining a server do not need it.'''
+
+[[dependencies.earthwarpbridge]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.earthwarpbridge]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.earthwarpbridge]]
+modId = "aerowarptics"
+type = "required"
+versionRange = "[1.4,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.earthwarpbridge]]
+modId = "earthplatform"
+type = "required"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

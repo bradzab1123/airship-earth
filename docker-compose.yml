@@ -1,0 +1,76 @@
+# Airship Earth server. See README.md for setup.
+services:
+  minecraft:
+    image: itzg/minecraft-server:java21
+    container_name: airship-earth
+    restart: unless-stopped
+    # Docker's default is 10 seconds, which can cut off the world save.
+    stop_grace_period: 2m
+    # Docker keeps logs forever by default, which can fill the disk.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    tty: true
+    stdin_open: true
+    # Public DNS, because some home routers fail to resolve the terrain data hosts.
+    dns:
+      - 1.1.1.1
+      - 1.0.0.1
+    ports:
+      - "${PORT:-25565}:25565"
+    environment:
+      EULA: "${EULA:?Set EULA=TRUE in .env after reading https://aka.ms/MinecraftEULA}"
+      TZ: "${TZ:-UTC}"
+      JVM_OPTS: "-Djava.net.preferIPv4Stack=true"
+
+      TYPE: "NEOFORGE"
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.267"
+
+      # Pinned to the same versions as the modpack. Change them only together with it.
+      MODRINTH_PROJECTS: |
+        create:UjX6dr61
+        create-aeronautics:demX2roU
+        sable:fg9dTRz9
+      MODRINTH_DOWNLOAD_DEPENDENCIES: "required"
+      # Earth Platform, CreativeCore, LittleTiles, Create: LittleTiles Compat, JEI, MezzConfig,
+      # Ore Distribution, AeroWarptics, GeckoLib, Inventory Tweaks ReFoxed
+      CF_API_KEY: "${CF_API_KEY:?Set CF_API_KEY in .env}"
+      CURSEFORGE_FILES: |
+        1810265:10014922
+        257814:9949478
+        257818:10054087
+        1671233:9564016
+        238222:9205121
+        1689768:9527937
+        1612351:9374584
+        1659672:9953657
+        388172:9939003
+        976858:6407807
+      REMOVE_OLD_MODS: "true"
+
+      # The world type only applies when the world is first created.
+      LEVEL_TYPE: "earthplatform:earth"
+      LEVEL: "earth"
+
+      INIT_MEMORY: "1G"
+      MAX_MEMORY: "${MEMORY:-5G}"
+      USE_AIKAR_FLAGS: "true"
+
+      MOTD: "${MOTD:-Airship Earth}"
+      DIFFICULTY: "${DIFFICULTY:-normal}"
+      MAX_PLAYERS: "${MAX_PLAYERS:-20}"
+      OPS: "${OPS:-}"
+      ENABLE_WHITELIST: "${ENABLE_WHITELIST:-false}"
+      WHITELIST: "${WHITELIST:-}"
+      ALLOW_FLIGHT: "TRUE"       # otherwise airship passengers get kicked
+      MAX_TICK_TIME: "-1"        # don't kill the server during heavy terrain generation
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+    volumes:
+      - ./data:/data
+      # Copied into the server on every start
+      - ./server-mods:/mods:ro
+      - ./modpack/overrides/config:/config:ro

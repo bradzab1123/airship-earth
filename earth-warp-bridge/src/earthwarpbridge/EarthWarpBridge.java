@@ -1,0 +1,1024 @@
+package earthwarpbridge;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import io.earthplatform.minecraft.cubic.CubeWorld;
+import io.earthplatform.minecraft.cubic.Cubic;
+import io.earthplatform.minecraft.cubic.CubicLevel;
+import io.earthplatform.minecraft.cubic.ServerCubeWorld;
+import io.earthplatform.minecraft.cubic.earth.EarthGenerator;
+import io.earthplatform.minecraft.cubic.gen.CubeGenerator;
+import io.earthplatform.minecraft.cubic.play.EarthCountries;
+import io.earthplatform.minecraft.cubic.play.EarthPlaces;
+import io.earthplatform.minecraft.cubic.play.EarthTowns;
+import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.CommandEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import uk.co.iceconchy.aerowarptics.airship.Airship;
+import uk.co.iceconchy.aerowarptics.drive.RiftDriveBlockEntity;
+import uk.co.iceconchy.aerowarptics.warp.WarpCourse;
+import uk.co.iceconchy.aerowarptics.warp.WarpFailure;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Properties;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+@Mod(EarthWarpBridge.MODID)
+public class EarthWarpBridge {
+    public static final String MODID = "earthwarpbridge";
+    public static final Logger LOGGER = LoggerFactory.getLogger("EarthWarpBridge");
+
+    private static final int DEFAULT_ARRIVAL_HEIGHT = 32;
+    private static final int MAX_ARRIVAL_HEIGHT = 128;
+    private static final int WARMUP_TICKS = 100; // 5 seconds
+    private static final long DAMAGE_COOLDOWN_MS = 10_000L; // 10 seconds
+    private static final long HOME_COOLDOWN_MS = 15L * 60L * 1000L; // 15 minutes
+    private static final double MAX_MOVE_SQ = 0.5 * 0.5;
+    private static final Set<String> BLOCKED_EARTH_SUBCOMMANDS = Set.of("goto", "home", "sethome", "delhome", "tp", "random");
+    private static final Pattern LAT_LON = Pattern.compile(
+            "^\\s*([-+]?\\d+(?:\\.\\d+)?)\\s*[,\\s]\\s*([-+]?\\d+(?:\\.\\d+)?)\\s*$"
+    );
+    private static final Set<UUID> IN_FLIGHT = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, Homestead> HOMESTEADS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_DAMAGE_MS = new ConcurrentHashMap<>();
+    private static final Map<UUID, PendingWarmup> PENDING_WARMUPS = new ConcurrentHashMap<>();
+    private static volatile Path homesteadFile;
+
+    public EarthWarpBridge() {
+        NeoForge.EVENT_BUS.register(this);
+        LOGGER.info("Earth Warp Bridge initialized (Earth Platform <-> AeroWarptics + Homestead/Home).");
+    }
+
+    private record ResolvedSpot(String label, double lat, double lon) {}
+
+    private static final class Homestead {
+        final int x;
+        final int y;
+        final int z;
+        final float yaw;
+        final float pitch;
+        final String label;
+        final long lockedAtMs;
+        long lastHomeMs;
+
+        Homestead(int x, int y, int z, float yaw, float pitch, String label, long lockedAtMs, long lastHomeMs) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.yaw = yaw;
+            this.pitch = pitch;
+            this.label = label;
+            this.lockedAtMs = lockedAtMs;
+            this.lastHomeMs = lastHomeMs;
+        }
+    }
+
+    private enum WarmupKind {
+        SCOUT,
+        HOME
+    }
+
+    private static final class PendingWarmup {
+        final WarmupKind kind;
+        final double startX;
+        final double startY;
+        final double startZ;
+        final long startedAtMs;
+        final ResolvedSpot scoutTarget;
+        int ticksRemaining;
+
+        PendingWarmup(WarmupKind kind, double startX, double startY, double startZ, long startedAtMs, ResolvedSpot scoutTarget, int ticksRemaining) {
+            this.kind = kind;
+            this.startX = startX;
+            this.startY = startY;
+            this.startZ = startZ;
+            this.startedAtMs = startedAtMs;
+            this.scoutTarget = scoutTarget;
+            this.ticksRemaining = ticksRemaining;
+        }
+    }
+
+    @SubscribeEvent
+    public void onServerStarting(ServerStartingEvent event) {
+        homesteadFile = event.getServer().getWorldPath(LevelResource.ROOT).resolve("earth_homesteads.properties");
+        loadHomesteads();
+    }
+
+    @SubscribeEvent
+    public void onServerStopping(ServerStoppingEvent event) {
+        saveHomesteads();
+        PENDING_WARMUPS.clear();
+        IN_FLIGHT.clear();
+    }
+
+    @SubscribeEvent
+    public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        // Only Earth worlds have anywhere to scout; stay quiet in ordinary single-player worlds.
+        if (HOMESTEADS.containsKey(player.getUUID()) || getEarthGenerator(player.server) == null) {
+            return;
+        }
+        sendHomesteadTutorial(player);
+    }
+
+    private static void sendHomesteadTutorial(ServerPlayer player) {
+        player.sendSystemMessage(Component.literal(" "));
+        player.sendSystemMessage(Component.literal("=== Pick Your Starting Home on Earth ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        player.sendSystemMessage(Component.literal("Before settling down, you can scout anywhere on the planet:").withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal(" 1. Scout a spot: ").withStyle(ChatFormatting.WHITE)
+                .append(clickableCommand("/homestead scout <place or lat lon>", "/homestead scout ", "Click to pre-fill scout command (tab-completes landmarks)")));
+        player.sendSystemMessage(Component.literal(" 2. Search places: ").withStyle(ChatFormatting.WHITE)
+                .append(clickableCommand("/homestead find <name>", "/homestead find ", "Click to search cities, mountains, or landmarks")));
+        player.sendSystemMessage(Component.literal(" 3. Lock your home: ").withStyle(ChatFormatting.WHITE)
+                .append(clickableCommand("/homestead set [name]", "/homestead set ", "Click to lock your current spot as home")));
+        player.sendSystemMessage(Component.literal("Notes: scouting needs solid ground & 5s standstill. Once locked, scouting turns off and ").withStyle(ChatFormatting.DARK_GRAY)
+                .append(Component.literal("/home").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(" has a 5s warmup + 15m cooldown. After that, build an airship and use ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(Component.literal("/warpcourse <place>").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal("!").withStyle(ChatFormatting.DARK_GRAY)));
+        player.sendSystemMessage(Component.literal(" "));
+    }
+
+    private static Component clickableCommand(String label, String suggest, String hover) {
+        return Component.literal(label).withStyle(
+                Style.EMPTY
+                        .withColor(ChatFormatting.AQUA)
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, suggest))
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(hover)))
+        );
+    }
+
+    @SubscribeEvent
+    public void onLivingDamage(LivingDamageEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0.0f) {
+            LAST_DAMAGE_MS.put(player.getUUID(), System.currentTimeMillis());
+        }
+    }
+
+    @SubscribeEvent
+    public void onCommand(CommandEvent event) {
+        CommandSourceStack source = event.getParseResults().getContext().getSource();
+        if (!(source.getEntity() instanceof ServerPlayer player) || source.hasPermission(2)) {
+            return;
+        }
+        String raw = event.getParseResults().getReader().getString().trim();
+        if (raw.startsWith("/")) {
+            raw = raw.substring(1).trim();
+        }
+        String[] parts = raw.split("\\s+");
+        if (parts.length >= 2 && parts[0].equalsIgnoreCase("earth")) {
+            String sub = parts[1].toLowerCase(Locale.ROOT);
+            if (BLOCKED_EARTH_SUBCOMMANDS.contains(sub)) {
+                event.setCanceled(true);
+                if (HOMESTEADS.containsKey(player.getUUID())) {
+                    player.sendSystemMessage(Component.literal(
+                            "Direct /earth " + sub + " is disabled in survival. Use /home to return to your homestead or /warpcourse on an airship."
+                    ).withStyle(ChatFormatting.RED));
+                } else {
+                    player.sendSystemMessage(Component.literal(
+                            "Direct /earth " + sub + " is disabled in survival. Use /homestead scout <place> to pick your starting spot, then /homestead set."
+                    ).withStyle(ChatFormatting.RED));
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onServerTick(ServerTickEvent.Post event) {
+        if (PENDING_WARMUPS.isEmpty()) {
+            return;
+        }
+        MinecraftServer server = event.getServer();
+        Iterator<Map.Entry<UUID, PendingWarmup>> it = PENDING_WARMUPS.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, PendingWarmup> entry = it.next();
+            UUID id = entry.getKey();
+            PendingWarmup warmup = entry.getValue();
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null || !player.isAlive()) {
+                it.remove();
+                continue;
+            }
+            Long lastDmg = LAST_DAMAGE_MS.get(id);
+            if (lastDmg != null && lastDmg >= warmup.startedAtMs) {
+                it.remove();
+                player.sendSystemMessage(Component.literal("Teleport cancelled: you took damage.").withStyle(ChatFormatting.RED));
+                continue;
+            }
+            String unsafe = checkSafe(player, false);
+            if (unsafe != null) {
+                it.remove();
+                player.sendSystemMessage(Component.literal("Teleport cancelled: " + unsafe).withStyle(ChatFormatting.RED));
+                continue;
+            }
+            double dx = player.getX() - warmup.startX;
+            double dy = player.getY() - warmup.startY;
+            double dz = player.getZ() - warmup.startZ;
+            if (dx * dx + dy * dy + dz * dz > MAX_MOVE_SQ) {
+                it.remove();
+                player.sendSystemMessage(Component.literal("Teleport cancelled: you moved.").withStyle(ChatFormatting.RED));
+                continue;
+            }
+
+            warmup.ticksRemaining--;
+            if (warmup.ticksRemaining <= 0) {
+                it.remove();
+                if (warmup.kind == WarmupKind.HOME) {
+                    completeHomeTeleport(server, player);
+                } else {
+                    completeScoutTeleport(server, player, warmup.scoutTarget);
+                }
+            } else if (warmup.ticksRemaining % 20 == 0) {
+                int secs = warmup.ticksRemaining / 20;
+                player.displayClientMessage(Component.literal(
+                        "Teleporting in " + secs + "s — stand still..."
+                ).withStyle(ChatFormatting.GOLD), true);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onRegisterCommands(RegisterCommandsEvent event) {
+        CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
+        dispatcher.register(
+                Commands.literal("warpcourse")
+                        .requires(src -> src.getEntity() instanceof ServerPlayer)
+                        .then(Commands.literal("find")
+                                .then(Commands.argument("query", StringArgumentType.greedyString())
+                                        .executes(ctx -> runFind(ctx.getSource(), StringArgumentType.getString(ctx, "query")))))
+                        .then(Commands.literal("height")
+                                .then(Commands.argument("blocks", IntegerArgumentType.integer(6, MAX_ARRIVAL_HEIGHT))
+                                        .then(Commands.argument("place", StringArgumentType.greedyString())
+                                                .suggests(EarthWarpBridge::suggestPlaces)
+                                                .executes(ctx -> runCourse(
+                                                        ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "place"),
+                                                        IntegerArgumentType.getInteger(ctx, "blocks")
+                                                )))))
+                        .then(Commands.argument("place", StringArgumentType.greedyString())
+                                .suggests(EarthWarpBridge::suggestPlaces)
+                                .executes(ctx -> runCourse(
+                                        ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "place"),
+                                        DEFAULT_ARRIVAL_HEIGHT
+                                )))
+        );
+
+        dispatcher.register(
+                Commands.literal("homestead")
+                        .requires(src -> src.getEntity() instanceof ServerPlayer)
+                        .then(Commands.literal("find")
+                                .then(Commands.argument("query", StringArgumentType.greedyString())
+                                        .executes(ctx -> runFind(ctx.getSource(), StringArgumentType.getString(ctx, "query")))))
+                        .then(Commands.literal("scout")
+                                .then(Commands.argument("place", StringArgumentType.greedyString())
+                                        .suggests(EarthWarpBridge::suggestPlaces)
+                                        .executes(ctx -> runScout(ctx.getSource(), StringArgumentType.getString(ctx, "place")))))
+                        .then(Commands.literal("set")
+                                .executes(ctx -> runSetHomestead(ctx.getSource(), "Homestead"))
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(ctx -> runSetHomestead(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                        .then(Commands.literal("status")
+                                .executes(ctx -> runHomesteadStatus(ctx.getSource())))
+                        .then(Commands.literal("reset")
+                                .requires(src -> src.hasPermission(2))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> runResetHomestead(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+        );
+
+        dispatcher.register(
+                Commands.literal("home")
+                        .requires(src -> src.getEntity() instanceof ServerPlayer)
+                        .executes(ctx -> runHome(ctx.getSource()))
+        );
+    }
+
+    @SubscribeEvent
+    public void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getLevel().isClientSide() || event.getHand() != InteractionHand.MAIN_HAND) {
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        // Shift+Right-Click a Sign aboard an airship to lock its text as the Rift Drive course.
+        if (!player.isShiftKeyDown()) {
+            return;
+        }
+        BlockEntity be = event.getLevel().getBlockEntity(event.getPos());
+        if (!(be instanceof SignBlockEntity sign)) {
+            return;
+        }
+        Airship ship = Airship.containing(sign);
+        if (ship == null) {
+            ship = Airship.aboard(player);
+        }
+        if (ship == null) {
+            return;
+        }
+        RiftDriveBlockEntity drive = ship.machine(RiftDriveBlockEntity.class);
+        if (drive == null) {
+            return;
+        }
+
+        String query = readSignQuery(sign, player);
+        if (query.isEmpty()) {
+            return;
+        }
+
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        plotCourse(player.createCommandSourceStack(), player, ship, drive, query, DEFAULT_ARRIVAL_HEIGHT);
+    }
+
+    private static String readSignQuery(SignBlockEntity sign, ServerPlayer player) {
+        SignText text = sign.getText(sign.isFacingFrontText(player));
+        List<String> parts = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            String line = text.getMessage(i, false).getString().trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            if (i == 0 && (line.equalsIgnoreCase("[warp]") || line.equalsIgnoreCase("warp") || line.equalsIgnoreCase("[course]"))) {
+                continue;
+            }
+            parts.add(line);
+        }
+        return String.join(" ", parts).trim();
+    }
+
+    private static CompletableFuture<Suggestions> suggestPlaces(
+            CommandContext<CommandSourceStack> ctx,
+            SuggestionsBuilder builder
+    ) {
+        List<String> suggestions = new ArrayList<>();
+        for (EarthPlaces.Place p : EarthPlaces.all()) {
+            suggestions.add(p.name());
+        }
+        suggestions.add("find");
+        return SharedSuggestionProvider.suggest(suggestions, builder);
+    }
+
+    private static int runFind(CommandSourceStack source, String query) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        EarthGenerator earthGen = getEarthGenerator(source.getServer());
+        List<ResolvedSpot> matches = findMatches(query, 8);
+        if (matches.isEmpty()) {
+            source.sendFailure(Component.literal("No Earth locations matched \"" + query + "\".").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+
+        source.sendSuccess(() -> Component.literal("Earth matches for \"" + query + "\":").withStyle(ChatFormatting.GOLD), false);
+        for (ResolvedSpot spot : matches) {
+            String extra = "";
+            if (earthGen != null && player.level().dimension().equals(Cubic.LEVEL)) {
+                int[] xz = earthGen.block(spot.lat(), spot.lon());
+                double km = Math.hypot(xz[0] - player.getX(), xz[1] - player.getZ()) / 1000.0;
+                extra = String.format(Locale.US, " (%.1f km | X %d, Z %d)", km, xz[0], xz[1]);
+            }
+            String line = String.format(Locale.US, " - %s [%.4f, %.4f]%s", spot.label(), spot.lat(), spot.lon(), extra);
+            source.sendSuccess(() -> Component.literal(line).withStyle(ChatFormatting.AQUA), false);
+        }
+        if (HOMESTEADS.containsKey(player.getUUID())) {
+            source.sendSuccess(() -> Component.literal("Use /warpcourse <name> or /warpcourse <lat> <lon> while aboard your airship.").withStyle(ChatFormatting.GRAY), false);
+        } else {
+            source.sendSuccess(() -> Component.literal("Use /homestead scout <name or lat lon> to visit, then /homestead set [name] when you like it.").withStyle(ChatFormatting.GRAY), false);
+        }
+        return matches.size();
+    }
+
+    private static int runCourse(CommandSourceStack source, String query, int arrivalHeight) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        Airship ship = Airship.aboard(player);
+        if (ship == null) {
+            source.sendFailure(Component.literal("You must be standing aboard an assembled airship to plot a warp course.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        RiftDriveBlockEntity drive = ship.machine(RiftDriveBlockEntity.class);
+        if (drive == null) {
+            source.sendFailure(Component.literal("This airship does not have a Rift Drive installed.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        return plotCourse(source, player, ship, drive, query, arrivalHeight);
+    }
+
+    private static int plotCourse(
+            CommandSourceStack source,
+            ServerPlayer player,
+            Airship ship,
+            RiftDriveBlockEntity drive,
+            String query,
+            int arrivalHeight
+    ) {
+        MinecraftServer server = source.getServer();
+        ServerLevel earthLevel = server.getLevel(Cubic.LEVEL);
+        EarthGenerator earthGen = getEarthGenerator(server);
+        if (earthLevel == null || earthGen == null) {
+            source.sendFailure(Component.literal("This world is not running the Earth Platform dimension.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        if (!player.level().dimension().equals(Cubic.LEVEL)) {
+            source.sendFailure(Component.literal("Your airship must be in the Earth dimension to plot an Earth course.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+
+        Optional<ResolvedSpot> maybeSpot = resolveBest(query);
+        if (maybeSpot.isEmpty()) {
+            source.sendFailure(Component.literal("Could not find Earth location \"" + query + "\". Try /warpcourse find <name> or /warpcourse <lat> <lon>.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        ResolvedSpot spot = maybeSpot.get();
+
+        UUID playerId = player.getUUID();
+        if (!IN_FLIGHT.add(playerId)) {
+            source.sendFailure(Component.literal("Already fetching Earth elevation for a course—wait a moment.").withStyle(ChatFormatting.YELLOW));
+            return 0;
+        }
+
+        int[] xz = earthGen.block(spot.lat(), spot.lon());
+        int targetX = xz[0];
+        int targetZ = xz[1];
+        double km = Math.hypot(targetX - player.getX(), targetZ - player.getZ()) / 1000.0;
+
+        source.sendSuccess(() -> Component.literal(
+                String.format(Locale.US, "Plotting course to %s (%.1f km)... fetching terrain elevation...", spot.label(), km)
+        ).withStyle(ChatFormatting.GRAY), false);
+
+        CompletableFuture.supplyAsync(() -> {
+            earthGen.prepareNear(targetX, targetZ);
+            int groundY = earthGen.seaLevel();
+            for (int dx = -16; dx <= 16; dx += 8) {
+                for (int dz = -16; dz <= 16; dz += 8) {
+                    int sy = earthGen.surfaceY(targetX + dx, targetZ + dz);
+                    int wy = earthGen.waterY(targetX + dx, targetZ + dz);
+                    if (sy > CubeGenerator.UNKNOWN_Y) {
+                        groundY = Math.max(groundY, sy);
+                    }
+                    if (wy > CubeGenerator.UNKNOWN_Y) {
+                        groundY = Math.max(groundY, wy);
+                    }
+                }
+            }
+            return groundY;
+        }, Util.ioPool()).whenComplete((groundY, err) -> server.execute(() -> {
+            IN_FLIGHT.remove(playerId);
+            ServerPlayer online = server.getPlayerList().getPlayer(playerId);
+            if (online == null) {
+                return;
+            }
+            if (err != null || groundY == null) {
+                LOGGER.warn("Failed to fetch elevation for {}: {}", spot.label(), err == null ? "null" : err.toString());
+                online.sendSystemMessage(Component.literal("Failed to fetch Earth elevation for " + spot.label() + ".").withStyle(ChatFormatting.RED));
+                return;
+            }
+
+            Airship currentShip = Airship.aboard(online);
+            if (currentShip == null) {
+                online.sendSystemMessage(Component.literal("Course cancelled: stay aboard your airship while plotting.").withStyle(ChatFormatting.RED));
+                return;
+            }
+            RiftDriveBlockEntity currentDrive = currentShip.machine(RiftDriveBlockEntity.class);
+            if (currentDrive == null) {
+                online.sendSystemMessage(Component.literal("Course cancelled: no Rift Drive found on your airship.").withStyle(ChatFormatting.RED));
+                return;
+            }
+
+            BlockPos targetPos = new BlockPos(targetX, groundY, targetZ);
+            WarpFailure result = currentDrive.setFixCourse(online, Cubic.LEVEL, targetPos, arrivalHeight, spot.label());
+            if (result == WarpFailure.UNAUTHORISED && currentDrive.airship() != null && currentDrive.airship().isActive() && currentShip.isAboard(online)) {
+                // Allow plotting from anywhere on the ship (e.g. a bridge/helm >12 blocks from the drive)
+                currentDrive.armCourse(WarpCourse.toFix(Cubic.LEVEL, targetPos, arrivalHeight, spot.label()), online.getUUID());
+                result = WarpFailure.NONE;
+            }
+            if (result.isFailure()) {
+                String msg = "Could not lock course (" + result.getSerializedName() + ").";
+                if (result == WarpFailure.UNAUTHORISED || result == WarpFailure.NO_AIRSHIP) {
+                    msg += " Make sure your airship is assembled and you are aboard it.";
+                }
+                online.sendSystemMessage(Component.literal(msg).withStyle(ChatFormatting.RED));
+                return;
+            }
+
+            double finalKm = Math.hypot(targetX - online.getX(), targetZ - online.getZ()) / 1000.0;
+            int chargePct = Math.round(currentDrive.charge() * 100.0f);
+            String readyNote = currentDrive.isRunningFastEnough()
+                    ? String.format(Locale.US, "Drive %d%% charged — engage your Rift Drive or flip its lever to warp!", chargePct)
+                    : String.format(Locale.US, "Drive %d%% charged (needs %d+ RPM to charge/warp).", chargePct, currentDrive.requiredRpm());
+            online.sendSystemMessage(Component.literal(
+                    String.format(
+                            Locale.US,
+                            "Course locked: %s (%.1f km | X %d, Y %d, Z %d | +%dm clearance). %s",
+                            spot.label(),
+                            finalKm,
+                            targetX,
+                            groundY,
+                            targetZ,
+                            arrivalHeight,
+                            readyNote
+                    )
+            ).withStyle(ChatFormatting.AQUA));
+        }));
+
+        return 1;
+    }
+
+    private static int runScout(CommandSourceStack source, String query) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        if (HOMESTEADS.containsKey(player.getUUID())) {
+            source.sendFailure(Component.literal(
+                    "You already locked your homestead. Use /home to return there, or travel by airship with /warpcourse."
+            ).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        if (!player.level().dimension().equals(Cubic.LEVEL)) {
+            source.sendFailure(Component.literal("You must be in the Earth dimension to scout.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        if (PENDING_WARMUPS.containsKey(player.getUUID()) || IN_FLIGHT.contains(player.getUUID())) {
+            source.sendFailure(Component.literal("You already have a teleport in progress.").withStyle(ChatFormatting.YELLOW));
+            return 0;
+        }
+        String unsafe = checkSafe(player, true);
+        if (unsafe != null) {
+            source.sendFailure(Component.literal("Cannot scout right now: " + unsafe).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        Optional<ResolvedSpot> maybeSpot = resolveBest(query);
+        if (maybeSpot.isEmpty()) {
+            source.sendFailure(Component.literal("Could not find Earth location \"" + query + "\". Try /homestead find <name> or /homestead scout <lat> <lon>.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        ResolvedSpot spot = maybeSpot.get();
+        PENDING_WARMUPS.put(
+                player.getUUID(),
+                new PendingWarmup(WarmupKind.SCOUT, player.getX(), player.getY(), player.getZ(), System.currentTimeMillis(), spot, WARMUP_TICKS)
+        );
+        source.sendSuccess(() -> Component.literal(
+                "Scouting " + spot.label() + " — stand still for 5 seconds without taking damage..."
+        ).withStyle(ChatFormatting.GOLD), false);
+        return 1;
+    }
+
+    private static int runSetHomestead(CommandSourceStack source, String rawLabel) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        if (HOMESTEADS.containsKey(player.getUUID())) {
+            source.sendFailure(Component.literal(
+                    "Your homestead is already locked. Ask an operator to run /homestead reset " + player.getGameProfile().getName() + " if you need to move it."
+            ).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        if (!player.level().dimension().equals(Cubic.LEVEL)) {
+            source.sendFailure(Component.literal("You must be in the Earth dimension to set your homestead.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        String unsafe = checkSafe(player, true);
+        if (unsafe != null) {
+            source.sendFailure(Component.literal("Cannot set homestead here: " + unsafe).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        String label = rawLabel == null ? "Homestead" : rawLabel.trim().replaceAll("[\\r\\n=:]", " ");
+        if (label.isEmpty()) {
+            label = "Homestead";
+        }
+        BlockPos pos = player.blockPosition();
+        Homestead home = new Homestead(pos.getX(), pos.getY(), pos.getZ(), player.getYRot(), player.getXRot(), label, System.currentTimeMillis(), 0L);
+        HOMESTEADS.put(player.getUUID(), home);
+        PENDING_WARMUPS.remove(player.getUUID());
+        player.setRespawnPosition(Cubic.LEVEL, pos, player.getYRot(), true, false);
+        saveHomesteads();
+
+        String finalLabel = label;
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.US,
+                "Homestead locked: %s (X %d, Y %d, Z %d). Spawn point set! /homestead scout is now disabled; use /home (5s warmup, 15m cooldown) or travel by airship.",
+                finalLabel, pos.getX(), pos.getY(), pos.getZ()
+        )).withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int runHomesteadStatus(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        Homestead home = HOMESTEADS.get(player.getUUID());
+        if (home == null) {
+            source.sendSuccess(() -> Component.literal(
+                    "Homestead: not locked yet. Use /homestead scout <place> to explore, then /homestead set [name] when you find your spot."
+            ).withStyle(ChatFormatting.AQUA), false);
+            return 1;
+        }
+        long remainingMs = Math.max(0L, HOME_COOLDOWN_MS - (System.currentTimeMillis() - home.lastHomeMs));
+        String cd = remainingMs == 0L ? "ready" : formatDuration(remainingMs);
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.US,
+                "Homestead: %s (X %d, Y %d, Z %d) — /home %s.",
+                home.label, home.x, home.y, home.z, cd
+        )).withStyle(ChatFormatting.AQUA), false);
+        return 1;
+    }
+
+    private static int runResetHomestead(CommandSourceStack source, ServerPlayer target) {
+        Homestead removed = HOMESTEADS.remove(target.getUUID());
+        PENDING_WARMUPS.remove(target.getUUID());
+        if (removed == null) {
+            source.sendFailure(Component.literal(target.getGameProfile().getName() + " did not have a locked homestead.").withStyle(ChatFormatting.YELLOW));
+            return 0;
+        }
+        saveHomesteads();
+        source.sendSuccess(() -> Component.literal(
+                "Reset homestead for " + target.getGameProfile().getName() + ". They can use /homestead scout again."
+        ).withStyle(ChatFormatting.GREEN), true);
+        target.sendSystemMessage(Component.literal(
+                "An operator reset your homestead. You can use /homestead scout <place> again."
+        ).withStyle(ChatFormatting.YELLOW));
+        return 1;
+    }
+
+    private static int runHome(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        Homestead home = HOMESTEADS.get(player.getUUID());
+        if (home == null) {
+            source.sendFailure(Component.literal(
+                    "You haven't locked a homestead yet. Use /homestead scout <place> and /homestead set [name]."
+            ).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        long remainingMs = HOME_COOLDOWN_MS - (System.currentTimeMillis() - home.lastHomeMs);
+        if (remainingMs > 0L) {
+            source.sendFailure(Component.literal(
+                    "/home is on cooldown for " + formatDuration(remainingMs) + "."
+            ).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        if (PENDING_WARMUPS.containsKey(player.getUUID())) {
+            source.sendFailure(Component.literal("You already have a teleport in progress.").withStyle(ChatFormatting.YELLOW));
+            return 0;
+        }
+        String unsafe = checkSafe(player, true);
+        if (unsafe != null) {
+            source.sendFailure(Component.literal("Cannot use /home right now: " + unsafe).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        PENDING_WARMUPS.put(
+                player.getUUID(),
+                new PendingWarmup(WarmupKind.HOME, player.getX(), player.getY(), player.getZ(), System.currentTimeMillis(), null, WARMUP_TICKS)
+        );
+        source.sendSuccess(() -> Component.literal(
+                "Returning to " + home.label + " — stand still for 5 seconds without taking damage..."
+        ).withStyle(ChatFormatting.GOLD), false);
+        return 1;
+    }
+
+    private static void completeHomeTeleport(MinecraftServer server, ServerPlayer player) {
+        Homestead home = HOMESTEADS.get(player.getUUID());
+        ServerLevel earthLevel = server.getLevel(Cubic.LEVEL);
+        if (home == null || earthLevel == null) {
+            player.sendSystemMessage(Component.literal("Could not teleport home: Earth dimension or homestead missing.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        player.resetFallDistance();
+        player.teleportTo(earthLevel, home.x + 0.5, home.y, home.z + 0.5, home.yaw, home.pitch);
+        home.lastHomeMs = System.currentTimeMillis();
+        saveHomesteads();
+        earthLevel.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.0f);
+        player.sendSystemMessage(Component.literal("Welcome back to " + home.label + "!").withStyle(ChatFormatting.GREEN));
+    }
+
+    private static void completeScoutTeleport(MinecraftServer server, ServerPlayer player, ResolvedSpot spot) {
+        ServerLevel earthLevel = server.getLevel(Cubic.LEVEL);
+        EarthGenerator earthGen = getEarthGenerator(server);
+        if (earthLevel == null || earthGen == null || spot == null) {
+            player.sendSystemMessage(Component.literal("Could not scout: Earth generator unavailable.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        UUID playerId = player.getUUID();
+        if (!IN_FLIGHT.add(playerId)) {
+            player.sendSystemMessage(Component.literal("Already fetching Earth terrain — wait a moment.").withStyle(ChatFormatting.YELLOW));
+            return;
+        }
+        int[] xz = earthGen.block(spot.lat(), spot.lon());
+        int targetX = xz[0];
+        int targetZ = xz[1];
+        player.sendSystemMessage(Component.literal(
+                "Loading terrain for " + spot.label() + "..."
+        ).withStyle(ChatFormatting.GRAY));
+
+        CompletableFuture.supplyAsync(() -> {
+            earthGen.prepareNear(targetX, targetZ);
+            int groundY = earthGen.seaLevel();
+            for (int dx = -4; dx <= 4; dx += 4) {
+                for (int dz = -4; dz <= 4; dz += 4) {
+                    int sy = earthGen.surfaceY(targetX + dx, targetZ + dz);
+                    int wy = earthGen.waterY(targetX + dx, targetZ + dz);
+                    if (sy > CubeGenerator.UNKNOWN_Y) {
+                        groundY = Math.max(groundY, sy);
+                    }
+                    if (wy > CubeGenerator.UNKNOWN_Y) {
+                        groundY = Math.max(groundY, wy);
+                    }
+                }
+            }
+            return groundY;
+        }, Util.ioPool()).whenComplete((groundY, err) -> server.execute(() -> {
+            IN_FLIGHT.remove(playerId);
+            ServerPlayer online = server.getPlayerList().getPlayer(playerId);
+            if (online == null || !online.isAlive()) {
+                return;
+            }
+            if (err != null || groundY == null) {
+                LOGGER.warn("Scout failed for {}: {}", spot.label(), err == null ? "null" : err.toString());
+                online.sendSystemMessage(Component.literal("Failed to fetch terrain for " + spot.label() + ".").withStyle(ChatFormatting.RED));
+                return;
+            }
+            if (HOMESTEADS.containsKey(playerId)) {
+                online.sendSystemMessage(Component.literal("Scout cancelled: you locked your homestead.").withStyle(ChatFormatting.RED));
+                return;
+            }
+            String unsafe = checkSafe(online, true);
+            if (unsafe != null) {
+                online.sendSystemMessage(Component.literal("Scout cancelled: " + unsafe).withStyle(ChatFormatting.RED));
+                return;
+            }
+            online.resetFallDistance();
+            online.teleportTo(earthLevel, targetX + 0.5, groundY + 1.0, targetZ + 0.5, online.getYRot(), online.getXRot());
+            earthLevel.playSound(null, online.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.0f);
+            online.sendSystemMessage(Component.literal(String.format(
+                    Locale.US,
+                    "Arrived at %s (X %d, Y %d, Z %d). Like it here? Run /homestead set [name] to lock it in.",
+                    spot.label(), targetX, groundY + 1, targetZ
+            )).withStyle(ChatFormatting.AQUA));
+        }));
+    }
+
+    private static String checkSafe(ServerPlayer player, boolean checkRecentDamage) {
+        if (player.isInLava()) {
+            return "you are in lava.";
+        }
+        if (player.isOnFire()) {
+            return "you are on fire.";
+        }
+        if (player.fallDistance >= 1.5f || (!player.onGround() && !player.isInWater())) {
+            return "you must be standing on solid ground (or in water).";
+        }
+        if (checkRecentDamage) {
+            Long lastDmg = LAST_DAMAGE_MS.get(player.getUUID());
+            if (lastDmg != null) {
+                long elapsed = System.currentTimeMillis() - lastDmg;
+                if (elapsed < DAMAGE_COOLDOWN_MS) {
+                    long secs = (DAMAGE_COOLDOWN_MS - elapsed + 999L) / 1000L;
+                    return "you took damage recently (wait " + secs + "s).";
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String formatDuration(long ms) {
+        long totalSec = (ms + 999L) / 1000L;
+        long mins = totalSec / 60L;
+        long secs = totalSec % 60L;
+        if (mins > 0) {
+            return secs > 0 ? mins + "m " + secs + "s" : mins + "m";
+        }
+        return secs + "s";
+    }
+
+    private static void loadHomesteads() {
+        HOMESTEADS.clear();
+        Path file = homesteadFile;
+        if (file == null || !Files.exists(file)) {
+            return;
+        }
+        Properties props = new Properties();
+        try (InputStream in = Files.newInputStream(file)) {
+            props.load(in);
+            for (String key : props.stringPropertyNames()) {
+                try {
+                    UUID id = UUID.fromString(key);
+                    String[] parts = props.getProperty(key).split("\\|", 8);
+                    if (parts.length < 7) {
+                        continue;
+                    }
+                    int x = Integer.parseInt(parts[0]);
+                    int y = Integer.parseInt(parts[1]);
+                    int z = Integer.parseInt(parts[2]);
+                    float yaw = Float.parseFloat(parts[3]);
+                    float pitch = Float.parseFloat(parts[4]);
+                    long lockedAt = Long.parseLong(parts[5]);
+                    long lastHome = Long.parseLong(parts[6]);
+                    String label = parts.length >= 8 ? parts[7] : "Homestead";
+                    HOMESTEADS.put(id, new Homestead(x, y, z, yaw, pitch, label, lockedAt, lastHome));
+                } catch (Exception e) {
+                    LOGGER.warn("Skipping invalid homestead entry for {}: {}", key, e.toString());
+                }
+            }
+            LOGGER.info("Loaded {} homestead(s) from {}", HOMESTEADS.size(), file.getFileName());
+        } catch (IOException e) {
+            LOGGER.warn("Failed to load homesteads from {}: {}", file, e.toString());
+        }
+    }
+
+    private static void saveHomesteads() {
+        Path file = homesteadFile;
+        if (file == null) {
+            return;
+        }
+        Properties props = new Properties();
+        for (Map.Entry<UUID, Homestead> entry : HOMESTEADS.entrySet()) {
+            Homestead h = entry.getValue();
+            String safeLabel = h.label.replace("|", " ").trim();
+            props.setProperty(
+                    entry.getKey().toString(),
+                    h.x + "|" + h.y + "|" + h.z + "|" + h.yaw + "|" + h.pitch + "|" + h.lockedAtMs + "|" + h.lastHomeMs + "|" + safeLabel
+            );
+        }
+        try (OutputStream out = Files.newOutputStream(file)) {
+            props.store(out, "Earth Warp Bridge homesteads (server-side)");
+        } catch (IOException e) {
+            LOGGER.warn("Failed to save homesteads to {}: {}", file, e.toString());
+        }
+    }
+
+    private static EarthGenerator getEarthGenerator(MinecraftServer server) {
+        ServerLevel earthLevel = server.getLevel(Cubic.LEVEL);
+        if (earthLevel == null) {
+            return null;
+        }
+        CubeWorld cubes = CubicLevel.of(earthLevel);
+        if (cubes instanceof ServerCubeWorld serverCubes && serverCubes.generator() instanceof EarthGenerator gen) {
+            return gen;
+        }
+        return null;
+    }
+
+    private static Optional<ResolvedSpot> resolveBest(String raw) {
+        String q = raw.trim();
+        if (q.isEmpty()) {
+            return Optional.empty();
+        }
+
+        // 1. Direct latitude / longitude
+        Matcher m = LAT_LON.matcher(q);
+        if (m.matches()) {
+            try {
+                double lat = Double.parseDouble(m.group(1));
+                double lon = Double.parseDouble(m.group(2));
+                if (lat >= -85.0 && lat <= 85.0 && lon >= -180.0 && lon <= 180.0) {
+                    String label = String.format(Locale.US, "%.4f, %.4f", lat, lon);
+                    return Optional.of(new ResolvedSpot(label, lat, lon));
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
+        String norm = normalize(q);
+
+        // 2. Exact curated landmark match (e.g. "Yosemite", "Matterhorn", "Mount Fuji")
+        for (EarthPlaces.Place p : EarthPlaces.all()) {
+            if (normalize(p.id()).equals(norm) || normalize(p.name()).equals(norm)) {
+                return Optional.of(new ResolvedSpot(p.label(), p.latitude(), p.longitude()));
+            }
+        }
+
+        // 3. Exact country match (e.g. "Italy", "Switzerland", "Japan") so "Italy" doesn't match "Italy, Texas"
+        Optional<EarthCountries.Country> country = EarthCountries.find(q);
+        if (country.isPresent()) {
+            EarthCountries.Country c = country.get();
+            double midLat = (c.south() + c.north()) * 0.5;
+            double midLon = (c.west() + c.east()) * 0.5;
+            EarthTowns.Town near = EarthTowns.nearest(midLat, midLon, 500.0);
+            if (near != null) {
+                return Optional.of(new ResolvedSpot(near.label() + " (" + c.name() + ")", near.latitude(), near.longitude()));
+            }
+            return Optional.of(new ResolvedSpot(c.name(), midLat, midLon));
+        }
+
+        // 4. Towns, cities, and natural features (mountains, peaks, valleys)
+        List<EarthTowns.Town> towns = EarthTowns.search(q, 5);
+        if (!towns.isEmpty()) {
+            EarthTowns.Town best = towns.get(0);
+            return Optional.of(new ResolvedSpot(best.label(), best.latitude(), best.longitude()));
+        }
+
+        // 5. Substring landmark match (e.g. "Dolomites", "Canadian Rockies")
+        Optional<EarthPlaces.Place> place = EarthPlaces.find(q);
+        if (place.isPresent()) {
+            EarthPlaces.Place p = place.get();
+            return Optional.of(new ResolvedSpot(p.label(), p.latitude(), p.longitude()));
+        }
+
+        return Optional.empty();
+    }
+
+    private static List<ResolvedSpot> findMatches(String raw, int limit) {
+        List<ResolvedSpot> out = new ArrayList<>();
+        String q = raw.trim();
+        if (q.isEmpty()) {
+            return out;
+        }
+        String norm = normalize(q);
+
+        for (EarthPlaces.Place p : EarthPlaces.all()) {
+            if (normalize(p.label()).contains(norm) || normalize(p.id()).contains(norm)) {
+                out.add(new ResolvedSpot(p.label(), p.latitude(), p.longitude()));
+                if (out.size() >= limit) {
+                    return out;
+                }
+            }
+        }
+
+        Optional<EarthCountries.Country> country = EarthCountries.find(q);
+        if (country.isPresent() && out.size() < limit) {
+            EarthCountries.Country c = country.get();
+            double midLat = (c.south() + c.north()) * 0.5;
+            double midLon = (c.west() + c.east()) * 0.5;
+            EarthTowns.Town near = EarthTowns.nearest(midLat, midLon, 500.0);
+            if (near != null) {
+                out.add(new ResolvedSpot(c.name() + " -> " + near.label(), near.latitude(), near.longitude()));
+            } else {
+                out.add(new ResolvedSpot(c.name(), midLat, midLon));
+            }
+        }
+
+        for (EarthTowns.Town t : EarthTowns.search(q, limit)) {
+            if (out.size() >= limit) {
+                break;
+            }
+            out.add(new ResolvedSpot(t.label(), t.latitude(), t.longitude()));
+        }
+        return out;
+    }
+
+    private static String normalize(String s) {
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+    }
+}

@@ -1,0 +1,4 @@
+/data/
+/.env
+/modpack/dist/
+__pycache__/

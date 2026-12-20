@@ -1,0 +1,56 @@
+# Detected source (read-only reference)
+source_feature = "minecraft:ore_iron_upper"
+source_confidence = "HIGH"
+source_mod = "minecraft"
+source_size = 9
+source_expected_attempts_per_chunk = 90.0
+# Control this source profile; false suppresses this verified source without replacing it in enabled dimensions. Default: true. Allowed: true/false. Restart required; affects new chunks only.
+enabled = true
+# SOURCE_COMPAT retains the source placement chain and guarded vein algorithm; CUSTOM uses its own height and host settings. Default: SOURCE_COMPAT. Allowed: SOURCE_COMPAT/CUSTOM. Restart required; new chunks only.
+strategy = "SOURCE_COMPAT"
+
+[standard]
+	# Zero disables this generation kind. Frequency 2 doubles the expectation; 0.5 halves it. Size is bounded by safety limits. Order: source x global x ore profile x dimension general x dimension ore x biome general x biome ore. Parent disables cannot be re-enabled. Default: 1.0. Allowed: Min: 0.0. Max: finite non-negative number. Unit: multiplier. Restart required; affects new chunks only.
+	frequency = 2.0
+	# Zero disables this generation kind. Frequency 2 doubles the expectation; 0.5 halves it. Size is bounded by safety limits. Order: source x global x ore profile x dimension general x dimension ore x biome general x biome ore. Parent disables cannot be re-enabled. Default: 1.0. Allowed: Min: 0.0. Max: finite non-negative number. Unit: multiplier. Restart required; affects new chunks only.
+	size = 1.0
+
+[mega]
+	# Allow this profile's mega deposits when all parent mega switches are enabled. Default: true. Allowed: true/false. Restart required; affects new chunks only.
+	enabled = true
+	# Zero disables this generation kind. Frequency 2 doubles the expectation; 0.5 halves it. Size is bounded by safety limits. Mega probability is 0.04 per 128x128 cell before layers, saturating at one deposit per cell. Order: source x global x ore profile x dimension general x dimension ore x biome general x biome ore. Parent disables cannot be re-enabled. Default: 1.0. Allowed: Min: 0.0. Max: finite non-negative number. Unit: multiplier. Restart required; affects new chunks only.
+	frequency = 1.0
+	# Zero disables this generation kind. Frequency 2 doubles the expectation; 0.5 halves it. Size is bounded by safety limits. Mega probability is 0.04 per 128x128 cell before layers, saturating at one deposit per cell. Order: source x global x ore profile x dimension general x dimension ore x biome general x biome ore. Parent disables cannot be re-enabled. Default: 1.0. Allowed: Min: 0.0. Max: finite non-negative number. Unit: multiplier. Restart required; affects new chunks only.
+	size = 1.0
+	# Deposit geometry. Default: BRANCHING_LODE. Allowed: ELLIPSOID_CLUSTER/BRANCHING_LODE/RIBBON/STRATIFORM/PIPE. Restart required; affects new chunks only.
+	shape = "BRANCHING_LODE"
+	# Zero places no ore; one fills the replaceable volume. Shape stays independent of density. Default: 0.55. Allowed: Min: 0.0. Max: 1.0. Unit: retained volume fraction. Restart required; affects new chunks only.
+	density = 0.55
+	# Controls stamp thickness; safety limits may normalize large geometry. Default: 1.0. Allowed: Min: 0.0. Max: finite non-negative number. Unit: radius multiplier. Restart required; affects new chunks only.
+	thickness = 1.0
+	# Controls path length; maximum 256 stamps and the common scan envelope bound geometry. Default: 1.0. Allowed: Min: 0.0. Max: finite non-negative number. Unit: path-length multiplier. Restart required; affects new chunks only.
+	length = 1.0
+
+[custom]
+	# Candidate CUSTOM outputs; source outputs are the fallback when empty. Invalid IDs are reported. Default: detected source output IDs. Allowed: array of registered non-air block IDs without block entities. Restart required; affects new chunks only.
+	output_blocks = ["minecraft:iron_ore", "minecraft:deepslate_iron_ore"]
+	# CUSTOM host predicates; only matching natural blocks in unfinished chunks are written. Default: detected source hosts. Allowed: array of block IDs or #block_tag references. Restart required; affects new chunks only.
+	replace_targets = ["#minecraft:stone_ore_replaceables", "#minecraft:deepslate_ore_replaceables"]
+	# Anchor lower Y interpreted by min_anchor, then intersected with actual dimension bounds. An empty band generates nothing. Default: -64. Allowed: Min: -30000000. Max: 30000000. Unit: blocks. Restart required; affects new chunks only.
+	min_y = -64
+	# Anchor upper Y interpreted by max_anchor; never clamped into a pile at a dimension boundary. Default: 64. Allowed: Min: -30000000. Max: 30000000. Unit: blocks. Restart required; affects new chunks only.
+	max_y = 64
+	# Interpret min_y against the full dimension bounds. Default: ABSOLUTE. Allowed: ABSOLUTE/ABOVE_BOTTOM/BELOW_TOP. Restart required; affects new chunks only.
+	min_anchor = "ABSOLUTE"
+	# Interpret max_y against the full dimension bounds. Default: ABSOLUTE. Allowed: ABSOLUTE/ABOVE_BOTTOM/BELOW_TOP. Restart required; affects new chunks only.
+	max_anchor = "ABSOLUTE"
+	# CUSTOM standard and mega anchor-height distribution within the configured inclusive band. Default: UNIFORM. Allowed: UNIFORM/TRIANGLE. Restart required; affects new chunks only.
+	distribution = "UNIFORM"
+	# CUSTOM baseline before all frequency layers; actual work is bounded by standard attempt limits. Order: source x global x ore profile x dimension general x dimension ore x biome general x biome ore. Parent disables cannot be re-enabled. Default: 90.0. Allowed: Min: 0.0. Max: finite non-negative number. Unit: expected attempts/chunk. Restart required; affects new chunks only.
+	attempts_per_chunk = 90.0
+	# Minimum baseline size before multipliers; final size is capped by max_standard_vein_size. Default: 4. Allowed: Min: 1. Max: 1000000. Unit: candidates/vein. Restart required; affects new chunks only.
+	min_vein_blocks = 4
+	# Maximum baseline size before multipliers; must be at least min_vein_blocks. Default: 9. Allowed: Min: 1. Max: 1000000. Unit: candidates/vein. Restart required; affects new chunks only.
+	max_vein_blocks = 9
+	# Chance to reject an exposed CUSTOM block; checked before reserving a write. Default: 0.0. Allowed: Min: 0.0. Max: 1.0. Unit: probability. Restart required; affects new chunks only.
+	air_discard_chance = 0.0

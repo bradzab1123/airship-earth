@@ -1,0 +1,43 @@
+# Earth tuning. Anything not listed here is filled in with AeroWarptics' defaults
+# the first time the game runs. Ranges are in blocks; 4.5E7 covers the whole planet.
+
+[range]
+	maximumWarpDistance = 4.5E7
+
+[drives]
+	[drives.mk_i]
+		maximumRange = 4.5E7
+		chargeTicks = 600
+		cooldownTicks = 600
+	[drives.mk_ii]
+		maximumRange = 4.5E7
+		chargeTicks = 400
+		cooldownTicks = 400
+	[drives.mk_iii]
+		maximumRange = 4.5E7
+		chargeTicks = 300
+		cooldownTicks = 300
+	[drives.singularity]
+		maximumRange = 4.5E7
+		chargeTicks = 200
+		cooldownTicks = 200
+		instability = 0.0
+
+# Keep both "Loaded" settings off. With them on, a ship with a Rift Drive reloads at
+# about double its real X/Z on Earth Platform, and looks like it vanished.
+[arrival]
+	arrivalPreloadTimeoutTicks = 6000
+	keepAirshipsLoaded = false
+
+[berth]
+	keepMooredLoaded = false
+
+[probe]
+	probeMaximumRange = 1000000
+	probeCostPerBlock = 0.001
+	probeTimeoutTicks = 6000
+
+[plotter]
+	plotterCostPerKilometre = 1
+	plotterReachTimeoutTicks = 6000
+	plotterSurveyChunks = 2

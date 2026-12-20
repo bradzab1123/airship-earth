@@ -1,0 +1,36 @@
+{
+  "type": "create:mechanical_crafting",
+  "key": {
+    "A": {
+      "item": "aerowarptics:stabiliser_ring"
+    },
+    "F": {
+      "item": "aerowarptics:warp_crystal"
+    },
+    "O": {
+      "item": "aerowarptics:rift_lens"
+    },
+    "T": {
+      "item": "aerowarptics:astrolabe"
+    },
+    "R": {
+      "item": "aerowarptics:rift_core"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    }
+  },
+  "pattern": [
+    " FAF ",
+    "OTRTO",
+    "CCMCC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "aerowarptics:rift_plotter"
+  },
+  "accept_mirrored": false
+}

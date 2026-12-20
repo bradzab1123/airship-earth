@@ -1,0 +1,10 @@
+Earth Warp Bridge
+Code: MIT licence.
+
+The recipes in data/aerowarptics/recipe/ are adapted from the "classic recipes"
+pack in Create: AeroWarptics by IceConchy
+(https://www.curseforge.com/minecraft/mc-mods/create-aerowarptics), licensed
+CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/), and are
+shared under that same licence. Changes: rift_lens, rift_plotter and warp_anchor
+were rewritten so they do not need End, Netherite or Relic Armillary materials.
+The other recipes are unchanged.

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "L": {
+      "item": "aerowarptics:rift_lens"
+    },
+    "N": {
+      "item": "minecraft:compass"
+    },
+    "S": {
+      "item": "create:copper_casing"
+    },
+    "C": {
+      "item": "create:andesite_alloy"
+    }
+  },
+  "pattern": [
+    "BLB",
+    "BNB",
+    "SCS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "aerowarptics:warp_anchor"
+  }
+}
