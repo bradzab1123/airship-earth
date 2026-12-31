@@ -10,7 +10,8 @@ Pick a real place to call home. Build a working airship out of Create parts. The
 - **Airships you build and fly** with Create and Create Aeronautics.
 - **Planet-wide warping in survival.** AeroWarptics' Rift Drives are tuned so every tier can reach anywhere on Earth. Higher tiers charge faster. The drives can be built before you reach the End.
 - **A fair start.** Scout the planet, choose one spot, and lock it in as your home.
-- **Small builds** with LittleTiles, and twice the usual iron for all that machinery.
+- **Towns and ship claims.** Protect your land with `/town create <name>`, and your ship with a Claim Block.
+- **Twice the usual iron** for all that machinery.
 
 ## Getting started
 
@@ -49,4 +50,4 @@ Use NeoForge 21.1.267 with the same mods, minus Sodium, Iris and the shaders. Co
 
 ## Credits
 
-Every mod belongs to its author: Create, Create Aeronautics, Sable, Earth Platform, Create: AeroWarptics, GeckoLib, LittleTiles, CreativeCore, Create: LittleTiles Compat, Ore Distribution, JEI, MezzConfig, Inventory Tweaks ReFoxed, Sodium, Iris and Photon. Please support them on their own pages.
+Every mod belongs to its author: Create, Create Aeronautics, Sable, Earth Platform, Create: AeroWarptics, GeckoLib, Open Parties and Claims, Create Aeronautics: Claims, Ore Distribution, JEI, MezzConfig, Inventory Tweaks ReFoxed, Sodium, Iris and Photon. Please support them on their own pages.

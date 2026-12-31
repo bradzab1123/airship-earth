@@ -1,0 +1,11 @@
+# Ship claims.
+[general]
+	partyProvider = "OPAC"
+	claimProvider = "OPAC"
+	explosionProtection = true
+	kineticBlockProtection = true
+	# Must stay off: a Rift Drive ship kept loaded with nobody near jumps to twice its X and Z on Earth.
+	forceloadEnable = false
+	# Travel is by ship, so no teleporting to one.
+	teleportEnable = false
+	enableDeleteCommand = false

@@ -19,7 +19,18 @@ This mod connects **Earth Platform** (a 1:1 scale Earth) with **Create: AeroWarp
 - `/homestead set [name]` locks in your home and spawn point. Scouting then turns off.
 - `/home` brings you back after standing still for 5 seconds, with a 15 minute cooldown.
 
+## Towns
+
+With **Open Parties and Claims** installed, players can found towns.
+
+- `/town create <name>` claims the land around you. Friends you invite can build there.
+- `/town open` lets strangers join as newcomers, who can't build until you run `/town trust <player>`.
+- `/town show` puts your town on `/town list`, so others can set a course with `/warpcourse town <name>`.
+- Physics Assemblers, Swivel Bearings, borehead drills and ramming ships can't damage claimed land.
+
 ## For servers
+
+- `scoutLimit` in `config/earthwarpbridge-common.toml` limits scouting trips. It is unlimited by default.
 
 - `/earth goto`, `home`, `sethome`, `delhome`, `tp` and `random` are blocked for non-operators, so players can't teleport out of danger.
 - `/homestead reset <player>` lets an operator clear a player's home.

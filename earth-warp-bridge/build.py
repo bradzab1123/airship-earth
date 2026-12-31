@@ -1,7 +1,9 @@
 """Build server-mods/earth-warp-bridge-<version>.jar.
 
 Compiles against the mods in the CurseForge instance, so it needs no Gradle and
-no downloads: just JDK 21 and the "Airship Earth" instance.
+no downloads: just JDK 21 and an "Airship Earth" instance that has Open Parties
+and Claims in it. Set JAVA_HOME_21 if JDK 21 isn't in the usual place, and
+INSTANCE to use another profile.
 
     python earth-warp-bridge/build.py
 """
@@ -9,7 +11,8 @@ import io, json, os, re, subprocess, tempfile, zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CF = Path(os.environ.get("CURSEFORGE_MC", Path.home() / "curseforge/minecraft"))
+HOMES = [Path.home() / "curseforge/minecraft", Path.home() / "Documents/curseforge/minecraft"]  # Windows, Mac
+CF = Path(os.environ.get("CURSEFORGE_MC") or next((p for p in HOMES if p.exists()), HOMES[0]))
 PROFILES = [CF / "Instances" / n for n in ("Airship Earth", "Earth Create Aeronautics")]
 INSTANCE = Path(os.environ.get("INSTANCE") or next((p for p in PROFILES if p.exists()), PROFILES[0]))
 JAVAC = Path(os.environ.get("JAVA_HOME_21", "C:/Program Files/Java/jdk-21")) / "bin/javac"
@@ -49,7 +52,7 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
         (t / "nested").mkdir(); (t / "out").mkdir()
-        cp = ";".join(p.as_posix() for p in classpath(t / "nested"))
+        cp = os.pathsep.join(p.as_posix() for p in classpath(t / "nested"))
         (t / "args").write_text(f'-cp "{cp}"', encoding="utf-8")
         subprocess.run([str(JAVAC), "--release", "21", "-proc:none", "-nowarn", "-encoding", "UTF-8",
                         f"@{t / 'args'}", "-d", str(t / "out"),

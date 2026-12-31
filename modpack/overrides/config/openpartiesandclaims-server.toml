@@ -1,0 +1,25 @@
+# Claims and parties. Only what differs from the mod's defaults; the game fills in the rest on first start.
+[serverConfig]
+	# Neither mod is in the pack, so name the built-in party system instead of guilds.
+	primaryPartySystem = "default"
+	# Minutes. The default of 10 is a lot of new claims to lose in a crash.
+	autosaveInterval = 2
+
+	[serverConfig.parties]
+		# Hours. 90 days, the same as claims, so a town can't lose its party before its land.
+		partyExpirationTime = 2160
+
+	[serverConfig.claims]
+		# Land belongs to the town, and its limit grows with each member.
+		partyOwnedClaims = true
+		maxPlayerClaims = 500
+		claimBonusPerPartyMember = 100
+		# Hours of absence before land is released.
+		playerClaimsExpirationTime = 2160
+		# Really release it. The default leaves an "expired" claim there that still blocks settlers.
+		playerClaimsConvertExpiredClaims = false
+		# The default sends every town's land to every player's game, hidden towns included.
+		claimsSynchronization = "OWNED_ONLY"
+		# Nothing stays loaded while everyone is away.
+		maxPlayerClaimForceloads = 0
+		forceloadBonusPerPartyMember = 0

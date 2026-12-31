@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "earthwarpbridge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AssemblePacketMixin",
+    "ControlPacketsMixin",
+    "FragileBlockMixin",
+    "HoneyGlueMixin",
+    "MultiMiningMixin",
+    "PhysicsAssemblerMixin",
+    "PlaceSpringMixin",
+    "RopeBreakMixin",
+    "SimAssemblyHelperMixin"
+  ],
+  "injectors": {"defaultRequire": 1}
+}

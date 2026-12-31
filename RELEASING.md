@@ -23,9 +23,13 @@ CurseForge rejects packs holding jars it doesn't host, and wants the zip exporte
 4. Export the profile from the app. Include `config`. Leave out saves, logs, screenshots, `options.txt` and `servers.dat`.
 5. Create a **Modpacks** project with `pack-description.md`, `icon.png` and a few in-game screenshots, then upload the exported zip.
 
+## Before publishing 1.1.0
+
+`bridge` in `modpack/pack.json` still points at Earth Warp Bridge 1.2.0, the version CurseForge has approved. Upload 1.3.0 from `server-mods/` with Open Parties and Claims as an optional dependency, then put its file ID there. Until then, the zip from `modpack/build.py` has no `/town` in single player. The one from `modpack/friends.py` bundles 1.3.0.
+
 ## Updates
 
-1. Change the IDs in `modpack/pack.json` **and** the matching lines in `docker-compose.yml`. Players can't join if the two differ.
+1. Change the IDs in `modpack/pack.json` **and** the matching lines in `docker-compose.yml`. Players can't join if the two differ. `public-server/build.py` lists the server's jars by name, so update it too.
 2. For a mod change, raise `version` in `earth-warp-bridge/resources/META-INF/neoforge.mods.toml` and rebuild.
 3. Raise `version` in `pack.json` and add to `modpack/CHANGELOG.md`.
 4. Build, test in single player and on a server, commit, and publish.

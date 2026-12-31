@@ -6,6 +6,7 @@ A Create modpack: build airships, then warp them to real places on a 1:1 scale E
 
 - [Play](#play)
 - [Host a server with Docker](#host-a-server-with-docker)
+- [Run a public server](public-server/README.md)
 - [Commands](#commands)
 - [Your first Rift Drive](#your-first-rift-drive)
 - [Build it yourself](#build-it-yourself)
@@ -53,7 +54,7 @@ Join from the same computer at `localhost`, or from your network at that compute
 
 ### Let friends join over the internet
 
-Forward TCP port 25565 on your router to the computer running Docker, then give friends your public IP address. Anyone with the address can try to join, so set `ENABLE_WHITELIST=true` and list usernames in `WHITELIST`.
+Forward port 25565, TCP and UDP, on your router to the computer running Docker, then give friends your public IP address. Anyone with the address can try to join, so set `ENABLE_WHITELIST=true` and list usernames in `WHITELIST`.
 
 Friends need the same pack version as the server.
 
@@ -99,6 +100,25 @@ Friends need the same pack version as the server.
 
 You can also write a place on a sign aboard your airship and sneak + right-click it.
 
+### Towns
+
+A town is land you own together. Only full members can build or open things on it.
+
+| Command | What it does |
+|---|---|
+| `/town create <name>` | Found a town where you stand and claim 3x3 chunks |
+| `/town claim [radius]`, `/town unclaim [radius]` | Protect more land, or release it |
+| `/oparties member invite <player>` | Invite a friend, who can build as soon as they accept |
+| `/town open`, `/town close` | Let strangers join as newcomers, or stop |
+| `/town trust <player>`, `/town remove <player>` | Let a newcomer build, or send them away |
+| `/town show`, `/town hide` | Put the town on the public list, or take it off |
+| `/town list`, `/town info [town]` | See listed towns |
+| `/town join <town>`, `/town leave` | Join an open town as a newcomer, or leave |
+| `/town move`, `/town rename <name>` | Change where visitors arrive, or the name |
+| `/warpcourse town <town>`, `/homestead scout town <town>` | Travel to a listed town |
+
+New towns are hidden and closed. **Ships need their own protection:** put a Claim Block aboard an assembled ship, use it, and activate the claim.
+
 ## Your first Rift Drive
 
 The Rift Drive is what warps your airship. You need the Nether for it, but not the End. Every recipe is in JEI in game: hover over an item and press **R** to see how it's made, or **U** to see what it's used in.
@@ -124,7 +144,7 @@ The Mk I can already reach anywhere on Earth. Higher tiers charge and cool down 
 ## Build it yourself
 
 - `python modpack/build.py` makes the pack zip in `modpack/dist/`.
-- `python earth-warp-bridge/build.py` rebuilds the mod. It needs JDK 21 and an installed copy of the pack in the CurseForge app. Set the `INSTANCE` environment variable to the profile's folder if it isn't named "Airship Earth". The new jar goes in `server-mods/`.
+- `python earth-warp-bridge/build.py` rebuilds the mod. It needs JDK 21 (set `JAVA_HOME_21` to its folder) and an installed copy of the pack in the CurseForge app. Set the `INSTANCE` environment variable to the profile's folder if it isn't named "Airship Earth". The new jar goes in `server-mods/`.
 - [RELEASING.md](RELEASING.md) covers publishing and updating.
 
 ## Licence and credits

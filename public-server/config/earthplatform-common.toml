@@ -1,0 +1,11 @@
+# Earth Platform on the public server: players travel, they don't teleport.
+# /home comes from Earth Warp Bridge and still works.
+randomTrips = false
+anyoneCanTravel = false
+# Also turns off /earth spawn for players.
+anyoneCanUseHomes = false
+teleportRequests = false
+warps = false
+# Towns choose whether to be found, so don't show where players are.
+showPlayersOnMap = false
+webMap = false

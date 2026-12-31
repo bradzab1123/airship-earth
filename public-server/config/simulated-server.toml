@@ -1,0 +1,6 @@
+# Airship building on the public server.
+[assembly]
+	# The largest ship, in blocks. The mod's default is 128000, which can stall a shared server.
+	maxBlocksMoved = 16000
+	# Only the Physics Assembler that made a ship can take it apart.
+	"Primary Disassembly" = true

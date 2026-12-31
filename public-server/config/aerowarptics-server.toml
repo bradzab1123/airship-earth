@@ -1,0 +1,8 @@
+# Added to the pack's own aerowarptics-server.toml when the server package is built.
+# These two machines remove ground without asking the claims mod, up to 48 blocks around.
+
+[wellhead]
+	wellheadMeltdownBreaksBlocks = false
+
+[sunderer]
+	sundererRuptureBreaksBlocks = false

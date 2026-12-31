@@ -1,0 +1,32 @@
+# Runs the public server's upload folder on your own computer, to test it before you upload it.
+# Build it first (python public-server/build.py), then, with EULA=TRUE set if you accept
+# https://aka.ms/MinecraftEULA:
+#   EULA=TRUE docker compose -f public-server/docker-compose.yml up -d
+services:
+  minecraft:
+    image: itzg/minecraft-server:java21
+    container_name: airship-earth-public-test
+    stop_grace_period: 2m
+    tty: true
+    stdin_open: true
+    dns: [1.1.1.1, 1.0.0.1]
+    ports:
+      - "25565:25565"
+      - "25565:25565/udp"
+    environment:
+      EULA: "${EULA:?Set EULA=TRUE after reading https://aka.ms/MinecraftEULA}"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.267"
+      MEMORY: "${MEMORY:-6G}"
+      JVM_OPTS: "-Djava.net.preferIPv4Stack=true"
+      USE_AIKAR_FLAGS: "true"
+      # Use server.properties from the folder as it is
+      OVERRIDE_SERVER_PROPERTIES: "false"
+      REMOVE_OLD_MODS: "true"
+      OPS: "${OPS:-}"
+    volumes:
+      - ./dist/test-data:/data
+      - ./dist/server/mods:/mods:ro
+      - ./dist/server/config:/config:ro
+      - ./dist/server/server.properties:/data/server.properties

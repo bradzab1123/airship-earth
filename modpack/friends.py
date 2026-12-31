@@ -53,6 +53,8 @@ def main():
     source = Path(sys.argv[1])
     build.main()
     pack = json.loads((build.HERE / "pack.json").read_text(encoding="utf-8"))
+    # The mod's version here can be newer than the one CurseForge has approved, so bundle this one.
+    bridge = next((build.HERE.parent / "server-mods").glob("earth-warp-bridge-*.jar"))
     base = build.HERE / "dist" / f"{pack['name'].replace(' ', '-')}-{pack['version']}.zip"
     jar = build.HERE / "dist" / f"{source.stem}-climatefix.jar"
     patch(source, jar)
@@ -63,10 +65,11 @@ def main():
             if info.filename == "manifest.json":
                 m = json.loads(data)
                 m["name"] += " (friends test)"
-                m["files"] = [f for f in m["files"] if f["projectID"] != EARTH_PLATFORM]
+                m["files"] = [f for f in m["files"] if f["projectID"] not in (EARTH_PLATFORM, pack["bridge"]["project"])]
                 data = json.dumps(m, indent=2)
             b.writestr(info, data)
-        b.write(jar, f"overrides/mods/{jar.name}")
+        for j in (jar, bridge):
+            b.write(j, f"overrides/mods/{j.name}")
     print(out)
 
 

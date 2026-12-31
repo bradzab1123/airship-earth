@@ -38,7 +38,11 @@ import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -60,6 +64,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -91,16 +96,45 @@ public class EarthWarpBridge {
     );
     private static final Set<UUID> IN_FLIGHT = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, Homestead> HOMESTEADS = new ConcurrentHashMap<>();
+    /** Set when the file could not be read, so a later save can't replace it with an empty one. */
+    private static boolean homesteadsUnreadable;
+    private static final Map<UUID, Integer> SCOUTS_USED = new ConcurrentHashMap<>();
+    private static final String SCOUTS_KEY = "scouts.";
+    private static final int TOWN_ARRIVAL_HEIGHT = 64;
+    private static final ModConfigSpec CONFIG_SPEC;
+    private static final ModConfigSpec.IntValue SCOUT_LIMIT;
+
+    static {
+        ModConfigSpec.Builder config = new ModConfigSpec.Builder();
+        SCOUT_LIMIT = config.comment(
+                "How many times a player may use /homestead scout before they have to settle with /homestead set.",
+                "Scouting is a free teleport anywhere on Earth, so give public servers a limit. 0 is unlimited."
+        ).defineInRange("scoutLimit", 0, 0, 10_000);
+        CONFIG_SPEC = config.build();
+    }
+
+    /** Towns need Open Parties and Claims, which is optional. */
+    static final boolean TOWNS = ModList.get().isLoaded("openpartiesandclaims");
     private static final Map<UUID, Long> LAST_DAMAGE_MS = new ConcurrentHashMap<>();
     private static final Map<UUID, PendingWarmup> PENDING_WARMUPS = new ConcurrentHashMap<>();
     private static volatile Path homesteadFile;
 
-    public EarthWarpBridge() {
+    public EarthWarpBridge(ModContainer container) {
+        container.registerConfig(ModConfig.Type.COMMON, CONFIG_SPEC);
         NeoForge.EVENT_BUS.register(this);
         LOGGER.info("Earth Warp Bridge initialized (Earth Platform <-> AeroWarptics + Homestead/Home).");
     }
 
-    private record ResolvedSpot(String label, double lat, double lon) {}
+    /** exact is set for towns: their own spot, in blocks, instead of wherever the coordinates land. */
+    private record ResolvedSpot(String label, double lat, double lon, BlockPos exact) {
+        ResolvedSpot(String label, double lat, double lon) {
+            this(label, lat, lon, null);
+        }
+
+        int[] block(EarthGenerator earthGen) {
+            return exact != null ? new int[]{exact.getX(), exact.getZ()} : earthGen.block(lat, lon);
+        }
+    }
 
     private static final class Homestead {
         final int x;
@@ -153,6 +187,9 @@ public class EarthWarpBridge {
     public void onServerStarting(ServerStartingEvent event) {
         homesteadFile = event.getServer().getWorldPath(LevelResource.ROOT).resolve("earth_homesteads.properties");
         loadHomesteads();
+        if (TOWNS) {
+            Towns.load(event.getServer());
+        }
     }
 
     @SubscribeEvent
@@ -238,6 +275,12 @@ public class EarthWarpBridge {
 
     @SubscribeEvent
     public void onServerTick(ServerTickEvent.Post event) {
+        if (TOWNS) {
+            ClaimGuard.takePuller(); // a lever pull never outlives its tick
+            if (event.getServer().getTickCount() % 100 == 0) {
+                Towns.tend(event.getServer());
+            }
+        }
         if (PENDING_WARMUPS.isEmpty()) {
             return;
         }
@@ -316,6 +359,17 @@ public class EarthWarpBridge {
                                         DEFAULT_ARRIVAL_HEIGHT
                                 )))
         );
+        if (TOWNS) {
+            Towns.register(dispatcher);
+            dispatcher.register(Commands.literal("warpcourse").then(Commands.literal("town")
+                    .then(Commands.argument("town", StringArgumentType.greedyString())
+                            .suggests(Towns.suggestReachable())
+                            .executes(ctx -> runTownCourse(ctx.getSource(), StringArgumentType.getString(ctx, "town"))))));
+            dispatcher.register(Commands.literal("homestead").then(Commands.literal("scout").then(Commands.literal("town")
+                    .then(Commands.argument("town", StringArgumentType.greedyString())
+                            .suggests(Towns.suggestReachable())
+                            .executes(ctx -> runTownScout(ctx.getSource(), StringArgumentType.getString(ctx, "town")))))));
+        }
 
         dispatcher.register(
                 Commands.literal("homestead")
@@ -381,7 +435,7 @@ public class EarthWarpBridge {
 
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        plotCourse(player.createCommandSourceStack(), player, ship, drive, query, DEFAULT_ARRIVAL_HEIGHT);
+        plotCourse(player.createCommandSourceStack(), player, ship, drive, null, query, DEFAULT_ARRIVAL_HEIGHT);
     }
 
     private static String readSignQuery(SignBlockEntity sign, ServerPlayer player) {
@@ -443,7 +497,33 @@ public class EarthWarpBridge {
         return matches.size();
     }
 
+    /** A town this player may travel to, or empty after telling them why not. */
+    private static Optional<ResolvedSpot> townSpot(CommandSourceStack source, ServerPlayer player, String name) {
+        Towns.Town town = Towns.reachable(source.getServer(), player.getUUID(), name);
+        if (town == null) {
+            source.sendFailure(Component.literal("No listed town is called \"" + name.trim() + "\". See /town list.").withStyle(ChatFormatting.RED));
+            return Optional.empty();
+        }
+        return Optional.of(new ResolvedSpot(town.name, 0, 0, town.pos()));
+    }
+
+    private static int runTownCourse(CommandSourceStack source, String name) {
+        ServerPlayer player = source.getPlayer();
+        Optional<ResolvedSpot> spot = player == null ? Optional.empty() : townSpot(source, player, name);
+        return spot.isEmpty() ? 0 : runCourse(source, spot.get(), name, TOWN_ARRIVAL_HEIGHT);
+    }
+
+    private static int runTownScout(CommandSourceStack source, String name) {
+        ServerPlayer player = source.getPlayer();
+        Optional<ResolvedSpot> spot = player == null ? Optional.empty() : townSpot(source, player, name);
+        return spot.isEmpty() ? 0 : runScout(source, spot.get(), name);
+    }
+
     private static int runCourse(CommandSourceStack source, String query, int arrivalHeight) {
+        return runCourse(source, null, query, arrivalHeight);
+    }
+
+    private static int runCourse(CommandSourceStack source, ResolvedSpot known, String query, int arrivalHeight) {
         ServerPlayer player = source.getPlayer();
         if (player == null) {
             return 0;
@@ -458,7 +538,7 @@ public class EarthWarpBridge {
             source.sendFailure(Component.literal("This airship does not have a Rift Drive installed.").withStyle(ChatFormatting.RED));
             return 0;
         }
-        return plotCourse(source, player, ship, drive, query, arrivalHeight);
+        return plotCourse(source, player, ship, drive, known, query, arrivalHeight);
     }
 
     private static int plotCourse(
@@ -466,6 +546,7 @@ public class EarthWarpBridge {
             ServerPlayer player,
             Airship ship,
             RiftDriveBlockEntity drive,
+            ResolvedSpot known,
             String query,
             int arrivalHeight
     ) {
@@ -481,7 +562,7 @@ public class EarthWarpBridge {
             return 0;
         }
 
-        Optional<ResolvedSpot> maybeSpot = resolveBest(query);
+        Optional<ResolvedSpot> maybeSpot = known != null ? Optional.of(known) : resolveBest(query);
         if (maybeSpot.isEmpty()) {
             source.sendFailure(Component.literal("Could not find Earth location \"" + query + "\". Try /warpcourse find <name> or /warpcourse <lat> <lon>.").withStyle(ChatFormatting.RED));
             return 0;
@@ -494,7 +575,7 @@ public class EarthWarpBridge {
             return 0;
         }
 
-        int[] xz = earthGen.block(spot.lat(), spot.lon());
+        int[] xz = spot.block(earthGen);
         int targetX = xz[0];
         int targetZ = xz[1];
         double km = Math.hypot(targetX - player.getX(), targetZ - player.getZ()) / 1000.0;
@@ -505,7 +586,7 @@ public class EarthWarpBridge {
 
         CompletableFuture.supplyAsync(() -> {
             earthGen.prepareNear(targetX, targetZ);
-            int groundY = earthGen.seaLevel();
+            int groundY = spot.exact() != null ? Math.max(earthGen.seaLevel(), spot.exact().getY()) : earthGen.seaLevel();
             for (int dx = -16; dx <= 16; dx += 8) {
                 for (int dz = -16; dz <= 16; dz += 8) {
                     int sy = earthGen.surfaceY(targetX + dx, targetZ + dz);
@@ -544,7 +625,7 @@ public class EarthWarpBridge {
 
             BlockPos targetPos = new BlockPos(targetX, groundY, targetZ);
             WarpFailure result = currentDrive.setFixCourse(online, Cubic.LEVEL, targetPos, arrivalHeight, spot.label());
-            if (result == WarpFailure.UNAUTHORISED && currentDrive.airship() != null && currentDrive.airship().isActive() && currentShip.isAboard(online)) {
+            if (result == WarpFailure.UNAUTHORISED && !(TOWNS && ClaimGuard.refusesTouch(online, currentDrive.getBlockPos())) && currentDrive.airship() != null && currentDrive.airship().isActive() && currentShip.isAboard(online)) {
                 // Allow plotting from anywhere on the ship (e.g. a bridge/helm >12 blocks from the drive)
                 currentDrive.armCourse(WarpCourse.toFix(Cubic.LEVEL, targetPos, arrivalHeight, spot.label()), online.getUUID());
                 result = WarpFailure.NONE;
@@ -582,6 +663,10 @@ public class EarthWarpBridge {
     }
 
     private static int runScout(CommandSourceStack source, String query) {
+        return runScout(source, null, query);
+    }
+
+    private static int runScout(CommandSourceStack source, ResolvedSpot known, String query) {
         ServerPlayer player = source.getPlayer();
         if (player == null) {
             return 0;
@@ -596,6 +681,13 @@ public class EarthWarpBridge {
             source.sendFailure(Component.literal("You must be in the Earth dimension to scout.").withStyle(ChatFormatting.RED));
             return 0;
         }
+        int limit = SCOUT_LIMIT.get();
+        if (limit > 0 && SCOUTS_USED.getOrDefault(player.getUUID(), 0) >= limit) {
+            source.sendFailure(Component.literal(
+                    "You've used all " + limit + " scouting trips. Settle where you are with /homestead set [name], or walk somewhere better first."
+            ).withStyle(ChatFormatting.RED));
+            return 0;
+        }
         if (PENDING_WARMUPS.containsKey(player.getUUID()) || IN_FLIGHT.contains(player.getUUID())) {
             source.sendFailure(Component.literal("You already have a teleport in progress.").withStyle(ChatFormatting.YELLOW));
             return 0;
@@ -605,7 +697,7 @@ public class EarthWarpBridge {
             source.sendFailure(Component.literal("Cannot scout right now: " + unsafe).withStyle(ChatFormatting.RED));
             return 0;
         }
-        Optional<ResolvedSpot> maybeSpot = resolveBest(query);
+        Optional<ResolvedSpot> maybeSpot = known != null ? Optional.of(known) : resolveBest(query);
         if (maybeSpot.isEmpty()) {
             source.sendFailure(Component.literal("Could not find Earth location \"" + query + "\". Try /homestead find <name> or /homestead scout <lat> <lon>.").withStyle(ChatFormatting.RED));
             return 0;
@@ -641,6 +733,10 @@ public class EarthWarpBridge {
             source.sendFailure(Component.literal("Cannot set homestead here: " + unsafe).withStyle(ChatFormatting.RED));
             return 0;
         }
+        if (TOWNS && !Towns.maySettle(player.server, player.getUUID(), player.blockPosition())) {
+            source.sendFailure(Component.literal("This land is claimed by someone else. Settle outside it, or become a full member of its town first.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
         String label = rawLabel == null ? "Homestead" : rawLabel.trim().replaceAll("[\\r\\n=:]", " ");
         if (label.isEmpty()) {
             label = "Homestead";
@@ -658,6 +754,11 @@ public class EarthWarpBridge {
                 "Homestead locked: %s (X %d, Y %d, Z %d). Spawn point set! /homestead scout is now disabled; use /home (5s warmup, 15m cooldown) or travel by airship.",
                 finalLabel, pos.getX(), pos.getY(), pos.getZ()
         )).withStyle(ChatFormatting.GREEN), false);
+        if (TOWNS && !Towns.hasTown(player.server, player.getUUID())) {
+            source.sendSuccess(() -> Component.literal(
+                    "Nothing is protected yet. Found a town with /town create <name> to claim this land, even if it's just you."
+            ).withStyle(ChatFormatting.GOLD), false);
+        }
         return 1;
     }
 
@@ -686,8 +787,9 @@ public class EarthWarpBridge {
     private static int runResetHomestead(CommandSourceStack source, ServerPlayer target) {
         Homestead removed = HOMESTEADS.remove(target.getUUID());
         PENDING_WARMUPS.remove(target.getUUID());
-        if (removed == null) {
-            source.sendFailure(Component.literal(target.getGameProfile().getName() + " did not have a locked homestead.").withStyle(ChatFormatting.YELLOW));
+        boolean scouted = SCOUTS_USED.remove(target.getUUID()) != null;
+        if (removed == null && !scouted) {
+            source.sendFailure(Component.literal(target.getGameProfile().getName() + " did not have a locked homestead or any scouting trips.").withStyle(ChatFormatting.YELLOW));
             return 0;
         }
         saveHomesteads();
@@ -765,9 +867,15 @@ public class EarthWarpBridge {
             player.sendSystemMessage(Component.literal("Already fetching Earth terrain — wait a moment.").withStyle(ChatFormatting.YELLOW));
             return;
         }
-        int[] xz = earthGen.block(spot.lat(), spot.lon());
+        int[] xz = spot.block(earthGen);
         int targetX = xz[0];
         int targetZ = xz[1];
+        // Don't drop scouts inside someone's walls. A listed town is an invitation, so it's exempt.
+        if (TOWNS && spot.exact() == null && !Towns.maySettle(server, playerId, new BlockPos(targetX, 0, targetZ))) {
+            IN_FLIGHT.remove(playerId);
+            player.sendSystemMessage(Component.literal("That spot is claimed by someone else. Scout somewhere nearby instead.").withStyle(ChatFormatting.RED));
+            return;
+        }
         player.sendSystemMessage(Component.literal(
                 "Loading terrain for " + spot.label() + "..."
         ).withStyle(ChatFormatting.GRAY));
@@ -809,13 +917,24 @@ public class EarthWarpBridge {
                 return;
             }
             online.resetFallDistance();
-            online.teleportTo(earthLevel, targetX + 0.5, groundY + 1.0, targetZ + 0.5, online.getYRot(), online.getXRot());
+            int arriveY = spot.exact() != null ? spot.exact().getY() : groundY + 1;
+            online.teleportTo(earthLevel, targetX + 0.5, arriveY, targetZ + 0.5, online.getYRot(), online.getXRot());
+            // Someone may have built on the town's arrival spot since it was set.
+            for (int up = 0; spot.exact() != null && up < 64 && !earthLevel.noCollision(online); up++) {
+                online.teleportTo(earthLevel, targetX + 0.5, ++arriveY, targetZ + 0.5, online.getYRot(), online.getXRot());
+            }
+            int used = SCOUTS_USED.merge(playerId, 1, Integer::sum);
+            saveHomesteads();
             earthLevel.playSound(null, online.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.0f);
             online.sendSystemMessage(Component.literal(String.format(
                     Locale.US,
                     "Arrived at %s (X %d, Y %d, Z %d). Like it here? Run /homestead set [name] to lock it in.",
-                    spot.label(), targetX, groundY + 1, targetZ
+                    spot.label(), targetX, arriveY, targetZ
             )).withStyle(ChatFormatting.AQUA));
+            int limit = SCOUT_LIMIT.get();
+            if (limit > 0) {
+                online.sendSystemMessage(Component.literal("Scouting trips left: " + Math.max(0, limit - used) + ".").withStyle(ChatFormatting.GRAY));
+            }
         }));
     }
 
@@ -854,6 +973,8 @@ public class EarthWarpBridge {
 
     private static void loadHomesteads() {
         HOMESTEADS.clear();
+        SCOUTS_USED.clear();
+        homesteadsUnreadable = false;
         Path file = homesteadFile;
         if (file == null || !Files.exists(file)) {
             return;
@@ -863,6 +984,10 @@ public class EarthWarpBridge {
             props.load(in);
             for (String key : props.stringPropertyNames()) {
                 try {
+                    if (key.startsWith(SCOUTS_KEY)) {
+                        SCOUTS_USED.put(UUID.fromString(key.substring(SCOUTS_KEY.length())), Integer.parseInt(props.getProperty(key)));
+                        continue;
+                    }
                     UUID id = UUID.fromString(key);
                     String[] parts = props.getProperty(key).split("\\|", 8);
                     if (parts.length < 7) {
@@ -882,14 +1007,15 @@ public class EarthWarpBridge {
                 }
             }
             LOGGER.info("Loaded {} homestead(s) from {}", HOMESTEADS.size(), file.getFileName());
-        } catch (IOException e) {
-            LOGGER.warn("Failed to load homesteads from {}: {}", file, e.toString());
+        } catch (IOException | RuntimeException e) {
+            homesteadsUnreadable = true;
+            LOGGER.error("Could not read {}. New homesteads won't be saved until it is fixed; the file is left alone.", file, e);
         }
     }
 
     private static void saveHomesteads() {
         Path file = homesteadFile;
-        if (file == null) {
+        if (file == null || homesteadsUnreadable) {
             return;
         }
         Properties props = new Properties();
@@ -901,14 +1027,20 @@ public class EarthWarpBridge {
                     h.x + "|" + h.y + "|" + h.z + "|" + h.yaw + "|" + h.pitch + "|" + h.lockedAtMs + "|" + h.lastHomeMs + "|" + safeLabel
             );
         }
-        try (OutputStream out = Files.newOutputStream(file)) {
-            props.store(out, "Earth Warp Bridge homesteads (server-side)");
+        SCOUTS_USED.forEach((id, used) -> props.setProperty(SCOUTS_KEY + id, String.valueOf(used)));
+        // Write beside it, then swap, so a crash can't leave half a file.
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        try {
+            try (OutputStream out = Files.newOutputStream(tmp)) {
+                props.store(out, "Earth Warp Bridge homesteads (server-side)");
+            }
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             LOGGER.warn("Failed to save homesteads to {}: {}", file, e.toString());
         }
     }
 
-    private static EarthGenerator getEarthGenerator(MinecraftServer server) {
+    static EarthGenerator getEarthGenerator(MinecraftServer server) {
         ServerLevel earthLevel = server.getLevel(Cubic.LEVEL);
         if (earthLevel == null) {
             return null;

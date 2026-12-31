@@ -1,0 +1,2 @@
+# Free scouting teleports before a player has to settle with /homestead set. 0 is unlimited.
+scoutLimit = 10
