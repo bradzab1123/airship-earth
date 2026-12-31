@@ -93,6 +93,7 @@ Friends need the same pack version as the server.
 | `/homestead scout <place or lat lon>` | Visit a place before choosing a home |
 | `/homestead set [name]` | Lock in your home and spawn point. Scouting then turns off |
 | `/homestead status` | Show your home and cooldown |
+| `/homestead credits` | Show who made the map data |
 | `/home` | Return home (5 second wait, 15 minute cooldown) |
 | `/warpcourse <place or lat lon>` | Set your airship's Rift Drive course |
 | `/warpcourse find <name>` | Search for a destination |

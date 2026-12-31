@@ -12,6 +12,7 @@ import io.earthplatform.minecraft.cubic.CubicLevel;
 import io.earthplatform.minecraft.cubic.ServerCubeWorld;
 import io.earthplatform.minecraft.cubic.earth.EarthGenerator;
 import io.earthplatform.minecraft.cubic.gen.CubeGenerator;
+import io.earthplatform.minecraft.cubic.play.EarthConfig;
 import io.earthplatform.minecraft.cubic.play.EarthCountries;
 import io.earthplatform.minecraft.cubic.play.EarthPlaces;
 import io.earthplatform.minecraft.cubic.play.EarthTowns;
@@ -117,6 +118,10 @@ public class EarthWarpBridge {
     static final boolean TOWNS = ModList.get().isLoaded("openpartiesandclaims");
     private static final Map<UUID, Long> LAST_DAMAGE_MS = new ConcurrentHashMap<>();
     private static final Map<UUID, PendingWarmup> PENDING_WARMUPS = new ConcurrentHashMap<>();
+    /** Players who still have to see the guide, once they have landed on Earth. */
+    private static final Set<UUID> GUIDE_DUE = ConcurrentHashMap.newKeySet();
+    /** Earth Platform's own mark for players it has welcomed. */
+    private static final String EARTH_WELCOMED = "earthplatform.welcomed";
     private static volatile Path homesteadFile;
 
     public EarthWarpBridge(ModContainer container) {
@@ -197,6 +202,7 @@ public class EarthWarpBridge {
         saveHomesteads();
         PENDING_WARMUPS.clear();
         IN_FLIGHT.clear();
+        GUIDE_DUE.clear();
     }
 
     @SubscribeEvent
@@ -208,25 +214,48 @@ public class EarthWarpBridge {
         if (HOMESTEADS.containsKey(player.getUUID()) || getEarthGenerator(player.server) == null) {
             return;
         }
-        sendHomesteadTutorial(player);
+        // Earth Platform's welcome is about 20 lines of map credits and a tip to use /earth visit, which would
+        // bury this guide. Skip it, unless it also has to offer the choice of a starting place.
+        if (!EarthConfig.PLAYERS_CHOOSE_START.get()) {
+            player.addTag(EARTH_WELCOMED);
+        }
+        GUIDE_DUE.add(player.getUUID());
+    }
+
+    /** New players wait in the overworld until their terrain is ready, and chat fades, so the guide waits for landing. */
+    private static void guideLandedPlayers(MinecraftServer server) {
+        GUIDE_DUE.removeIf(id -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null) {
+                return true;
+            }
+            if (!player.level().dimension().equals(Cubic.LEVEL)) {
+                return false;
+            }
+            sendHomesteadTutorial(player);
+            return true;
+        });
     }
 
     private static void sendHomesteadTutorial(ServerPlayer player) {
-        player.sendSystemMessage(Component.literal(" "));
-        player.sendSystemMessage(Component.literal("=== Pick Your Starting Home on Earth ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        player.sendSystemMessage(Component.literal("Before settling down, you can scout anywhere on the planet:").withStyle(ChatFormatting.GRAY));
-        player.sendSystemMessage(Component.literal(" 1. Scout a spot: ").withStyle(ChatFormatting.WHITE)
-                .append(clickableCommand("/homestead scout <place or lat lon>", "/homestead scout ", "Click to pre-fill scout command (tab-completes landmarks)")));
-        player.sendSystemMessage(Component.literal(" 2. Search places: ").withStyle(ChatFormatting.WHITE)
-                .append(clickableCommand("/homestead find <name>", "/homestead find ", "Click to search cities, mountains, or landmarks")));
-        player.sendSystemMessage(Component.literal(" 3. Lock your home: ").withStyle(ChatFormatting.WHITE)
-                .append(clickableCommand("/homestead set [name]", "/homestead set ", "Click to lock your current spot as home")));
-        player.sendSystemMessage(Component.literal("Notes: scouting needs solid ground & 5s standstill. Once locked, scouting turns off and ").withStyle(ChatFormatting.DARK_GRAY)
-                .append(Component.literal("/home").withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(" has a 5s warmup + 15m cooldown. After that, build an airship and use ").withStyle(ChatFormatting.DARK_GRAY))
-                .append(Component.literal("/warpcourse <place>").withStyle(ChatFormatting.GRAY))
-                .append(Component.literal("!").withStyle(ChatFormatting.DARK_GRAY)));
-        player.sendSystemMessage(Component.literal(" "));
+        player.sendSystemMessage(Component.literal("=== Pick your home on Earth ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        player.sendSystemMessage(Component.literal("1. Look around: ").withStyle(ChatFormatting.WHITE)
+                .append(clickableCommand("/homestead scout <place>", "/homestead scout ", "Click, then type a place or coordinates")));
+        player.sendSystemMessage(Component.literal("2. Search: ").withStyle(ChatFormatting.WHITE)
+                .append(clickableCommand("/homestead find <name>", "/homestead find ", "Click to search cities, mountains or landmarks")));
+        player.sendSystemMessage(Component.literal("3. Settle: ").withStyle(ChatFormatting.WHITE)
+                .append(clickableCommand("/homestead set [name]", "/homestead set ", "Click to make this spot your home")));
+        player.sendSystemMessage(Component.literal("Settling ends scouting. After that, travel by airship.").withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("Map data credits").withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_GRAY).withUnderlined(true)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/homestead credits"))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to see who made the map data")))));
+    }
+
+    private static int runCredits(CommandSourceStack source) {
+        EarthGenerator earthGen = getEarthGenerator(source.getServer());
+        String credits = earthGen == null ? "" : earthGen.credits();
+        source.sendSuccess(() -> Component.literal(credits.isEmpty() ? "This world has no map data credits." : credits).withStyle(ChatFormatting.GRAY), false);
+        return 1;
     }
 
     private static Component clickableCommand(String label, String suggest, String hover) {
@@ -280,6 +309,9 @@ public class EarthWarpBridge {
             if (event.getServer().getTickCount() % 100 == 0) {
                 Towns.tend(event.getServer());
             }
+        }
+        if (!GUIDE_DUE.isEmpty() && event.getServer().getTickCount() % 20 == 0) {
+            guideLandedPlayers(event.getServer());
         }
         if (PENDING_WARMUPS.isEmpty()) {
             return;
@@ -385,6 +417,8 @@ public class EarthWarpBridge {
                                 .executes(ctx -> runSetHomestead(ctx.getSource(), "Homestead"))
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(ctx -> runSetHomestead(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                        .then(Commands.literal("credits")
+                                .executes(ctx -> runCredits(ctx.getSource())))
                         .then(Commands.literal("status")
                                 .executes(ctx -> runHomesteadStatus(ctx.getSource())))
                         .then(Commands.literal("reset")
