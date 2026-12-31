@@ -16,6 +16,8 @@ A server anyone can join, where towns protect their land, ships can be claimed, 
 | Explosions, fire, water and Create machines from outside a town | Land claims |
 | Lifting blocks out of a town, unpacking a ship onto a town, ship-mounted drills, ramming, and working its levers, ropes and glue | Earth Warp Bridge |
 | Stealing or breaking a ship | A **Claim Block** aboard, activated by its owner |
+| Wrecking or claiming the spot where everyone arrives | A server claim, made when the first new player lands |
+| Dead houses holding a landmark | After 14 days without anyone from the home or town playing, its land and ships lose protection. The buildings stay until someone takes them |
 | Damage on unclaimed land | Moderators roll it back |
 | Fighting | Nothing. PvP is on everywhere, towns included |
 
@@ -67,6 +69,8 @@ Moderators are operators at level 3. They can kick, ban, roll back and enter any
 - Restoring a chest doesn't remove the items the thief still has.
 - A rollback can't rebuild a ship. That is why ships need a Claim Block.
 - After `/oparties transfer`, the town's land moves to the new mayor within 5 seconds.
+- Absence only counts while the server runs, and is checked every 6 hours for land.
+- A member's own home outside the town's land follows that member's absence, not the town's.
 - Chat and commands are logged. Tell players so in your rules.
 
 ## Settings worth knowing
@@ -76,7 +80,7 @@ Moderators are operators at level 3. They can kick, ban, roll back and enter any
 | Setting | File | Value |
 |---|---|---|
 | Land per town | `openpartiesandclaims-server.toml` | 500 chunks, plus 100 per member |
-| Land and towns released after absence | `openpartiesandclaims-server.toml` | 90 days |
+| Land, towns and ships released after absence | `openpartiesandclaims-server.toml` | 14 days (336 hours, set twice: `partyExpirationTime` and `playerClaimsExpirationTime`) |
 | Largest town | `openpartiesandclaims-server.toml` | 64 members (`maxPartyMembers`, the mod's default) |
 | Free scouting trips before settling | `earthwarpbridge-common.toml` | 10 |
 | Largest ship | `simulated-server.toml` | 16,000 blocks |

@@ -93,6 +93,7 @@ Friends need the same pack version as the server.
 | `/homestead scout <place or lat lon>` | Visit a place before choosing a home |
 | `/homestead set [name]` | Lock in your home and spawn point. Scouting then turns off |
 | `/homestead status` | Show your home and cooldown |
+| `/guide`, `/guide off` | Show the step-by-step guide for new players again, or turn it off |
 | `/homestead credits` | Show who made the map data |
 | `/home` | Return home (5 second wait, 15 minute cooldown) |
 | `/warpcourse <place or lat lon>` | Set your airship's Rift Drive course |
@@ -117,6 +118,8 @@ A town is land you own together. Only full members can build or open things on i
 | `/town join <town>`, `/town leave` | Join an open town as a newcomer, or leave |
 | `/town move`, `/town rename <name>` | Change where visitors arrive, or the name |
 | `/warpcourse town <town>`, `/homestead scout town <town>` | Travel to a listed town |
+
+A home protects the 3x3 chunks around it as soon as you set it, with or without a town. **If nobody from a home or town plays for 14 days, its land and ships lose their protection**, and anyone can take them.
 
 New towns are hidden and closed. **Ships need their own protection:** put a Claim Block aboard an assembled ship, use it, and activate the claim.
 

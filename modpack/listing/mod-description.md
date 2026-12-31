@@ -26,6 +26,8 @@ With **Open Parties and Claims** installed, players can found towns.
 - `/town create <name>` claims the land around you. Friends you invite can build there.
 - `/town open` lets strangers join as newcomers, who can't build until you run `/town trust <player>`.
 - `/town show` puts your town on `/town list`, so others can set a course with `/warpcourse town <name>`.
+- `/homestead set` protects the land around a new home. A step-by-step guide leads new players there.
+- Ships lose their protection when their owner's party has been away as long as Open Parties and Claims lets land stand.
 - Physics Assemblers, Swivel Bearings, borehead drills and ramming ships can't damage claimed land.
 
 ## For servers

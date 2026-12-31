@@ -34,6 +34,7 @@ import xaero.pac.common.server.config.ServerConfig;
 import xaero.pac.common.server.parties.party.api.IPartyManagerAPI;
 import xaero.pac.common.server.parties.party.api.IServerPartyAPI;
 import xaero.pac.common.server.player.config.api.v2.IPlayerConfigAPI;
+import xaero.pac.common.server.player.config.PlayerConfig;
 import xaero.pac.common.server.player.config.api.v2.PlayerConfigOptions;
 
 import java.io.IOException;
@@ -216,8 +217,94 @@ final class Towns {
         return live(server).filter(t -> t.newcomers.containsKey(player)).findFirst().orElse(null);
     }
 
-    static boolean hasTown(MinecraftServer server, UUID player) {
-        return townOf(server, player) != null;
+    enum Standing { NONE, NEWCOMER, ALONE, TOGETHER }
+
+    /** How far this player has got with town life, for the guide. */
+    static Standing standing(MinecraftServer server, UUID player) {
+        IServerPartyAPI party = parties(server).getPartyByMember(player);
+        if (party == null) {
+            return townOf(server, player) == null ? Standing.NONE : Standing.NEWCOMER;
+        }
+        if (byParty(party.getId()) == null && party.getOwner().getUUID().equals(player)) {
+            return Standing.NONE; // a party, but no town yet
+        }
+        return party.getMemberCount() > 1 ? Standing.TOGETHER : Standing.ALONE;
+    }
+
+    static boolean isProtected(MinecraftServer server, BlockPos pos) {
+        return OpenPACServerAPI.get(server).getServerClaimsManager().get(Cubic.LEVEL.location(), pos) != null;
+    }
+
+    /**
+     * Claims the 3x3 chunks around a home that isn't protected yet. Members of someone else's party don't get land
+     * of their own: the town claims for them. Returns whether it claimed the home.
+     */
+    static boolean protectHome(ServerPlayer player, BlockPos home) {
+        MinecraftServer server = player.server;
+        UUID id = player.getUUID();
+        IServerPartyAPI party = parties(server).getPartyByMember(id);
+        if (isProtected(server, home) || party != null && !party.getOwner().getUUID().equals(id)
+                || !OpenPACServerAPI.get(server).getPlayerConfigManager().getLoadedConfig(id).getEffective(PlayerConfigOptions.ALLOWED_TO_CLAIM)) {
+            return false;
+        }
+        claimAround(server, id, home);
+        return isProtected(server, home);
+    }
+
+    /** The chunk, then its neighbours, skipping what is taken. */
+    private static void claimAround(MinecraftServer server, UUID id, BlockPos home) {
+        var claims = OpenPACServerAPI.get(server).getServerClaimsManager();
+        var dim = Cubic.LEVEL.location();
+        ChunkPos at = new ChunkPos(home);
+        // The home's own chunk first, so a full allowance or a close neighbour can only cost the edges.
+        for (int ring = 0; ring <= 1; ring++) {
+            for (int x = at.x - ring; x <= at.x + ring; x++) {
+                for (int z = at.z - ring; z <= at.z + ring; z++) {
+                    if (claims.get(dim, x, z) == null) {
+                        claims.tryToClaim(dim, id, -1, dim, at.x, at.z, x, z, false);
+                    }
+                }
+            }
+        }
+    }
+
+    private static final int ARRIVAL_RADIUS = 2; // chunks
+
+    /** Makes the free land around the arrival spot a server claim, which only operators can build on. */
+    static void keepFree(MinecraftServer server, BlockPos pos) {
+        var claims = OpenPACServerAPI.get(server).getServerClaimsManager();
+        var dim = Cubic.LEVEL.location();
+        ChunkPos at = new ChunkPos(pos);
+        for (int x = at.x - ARRIVAL_RADIUS; x <= at.x + ARRIVAL_RADIUS; x++) {
+            for (int z = at.z - ARRIVAL_RADIUS; z <= at.z + ARRIVAL_RADIUS; z++) {
+                if (claims.get(dim, x, z) == null) {
+                    claims.claim(dim, PlayerConfig.SERVER_CLAIM_UUID, -1, x, z, false);
+                }
+            }
+        }
+    }
+
+    static boolean isServerLand(MinecraftServer server, BlockPos pos) {
+        IPlayerChunkClaimAPI claim = OpenPACServerAPI.get(server).getServerClaimsManager().get(Cubic.LEVEL.location(), pos);
+        return claim != null && claim.getPlayerId().equals(PlayerConfig.SERVER_CLAIM_UUID);
+    }
+
+    /** Frees the land that came with a home, unless it is part of a town now. */
+    static void releaseHome(MinecraftServer server, UUID player, BlockPos home) {
+        if (parties(server).getPartyByMember(player) != null) {
+            return;
+        }
+        var claims = OpenPACServerAPI.get(server).getServerClaimsManager();
+        var dim = Cubic.LEVEL.location();
+        ChunkPos at = new ChunkPos(home);
+        for (int x = at.x - 1; x <= at.x + 1; x++) {
+            for (int z = at.z - 1; z <= at.z + 1; z++) {
+                IPlayerChunkClaimAPI claim = claims.get(dim, x, z);
+                if (claim != null && claim.getPlayerId().equals(player)) {
+                    claims.unclaim(dim, x, z);
+                }
+            }
+        }
     }
 
     /** A town this player may travel to: any listed one, or their own. */
@@ -313,6 +400,7 @@ final class Towns {
         line(source, "/town open or close: let strangers join. /town trust <player> lets one build", ChatFormatting.GRAY);
         line(source, "/town show or hide: put the town on the public list, or take it off", ChatFormatting.GRAY);
         line(source, "Ships need their own protection: put a Claim Block aboard and activate it.", ChatFormatting.AQUA);
+        line(source, Guide.decayRule(), ChatFormatting.YELLOW);
         return 1;
     }
 
@@ -359,7 +447,17 @@ final class Towns {
         applyName(server, party, name);
         server.getCommands().sendCommands(player);
         tell(player, "Founded " + name + ", near " + town.place + ". It's hidden and closed until you choose otherwise. See /town help.", ChatFormatting.GREEN);
-        return claimArea(player, party, 1, true);
+        // Quietly: with a home here, the land is already the mayor's.
+        if (OpenPACServerAPI.get(server).getPlayerConfigManager().getLoadedConfig(player.getUUID()).getEffective(PlayerConfigOptions.ALLOWED_TO_CLAIM)) {
+            claimAround(server, player.getUUID(), player.blockPosition());
+        }
+        if (!isProtected(server, player.blockPosition())) {
+            return fail(player, "This land could not be protected. Try /town claim, or ask an admin.");
+        }
+        var claims = OpenPACServerAPI.get(server).getServerClaimsManager();
+        tell(player, "The land around you is protected. The town uses " + claims.getPlayerInfo(player.getUUID()).getClaimCount() + " of "
+                + claims.getPlayerFullClaimLimit(player.getUUID()) + " chunks. Add more with /town claim.", ChatFormatting.GRAY);
+        return 1;
     }
 
     private static int list(ServerPlayer player, int page) {

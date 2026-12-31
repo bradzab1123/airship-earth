@@ -6,16 +6,16 @@
 	autosaveInterval = 2
 
 	[serverConfig.parties]
-		# Hours. 90 days, the same as claims, so a town can't lose its party before its land.
-		partyExpirationTime = 2160
+		# Hours. 14 days, the same as claims, so a town can't lose its party before its land.
+		partyExpirationTime = 336
 
 	[serverConfig.claims]
 		# Land belongs to the town, and its limit grows with each member.
 		partyOwnedClaims = true
 		maxPlayerClaims = 500
 		claimBonusPerPartyMember = 100
-		# Hours of absence before land is released.
-		playerClaimsExpirationTime = 2160
+		# Hours that everyone in a town may be away before its land is released. Ships follow the same limit (Earth Warp Bridge).
+		playerClaimsExpirationTime = 336
 		# Really release it. The default leaves an "expired" claim there that still blocks settlers.
 		playerClaimsConvertExpiredClaims = false
 		# The default sends every town's land to every player's game, hidden towns included.

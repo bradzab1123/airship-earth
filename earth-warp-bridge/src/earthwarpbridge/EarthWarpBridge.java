@@ -101,6 +101,12 @@ public class EarthWarpBridge {
     private static boolean homesteadsUnreadable;
     private static final Map<UUID, Integer> SCOUTS_USED = new ConcurrentHashMap<>();
     private static final String SCOUTS_KEY = "scouts.";
+    private static final String GUIDE_KEY = "guideoff.";
+    private static final String ARRIVAL_KEY = "arrival";
+    /** Players on their first visit, until they land. */
+    private static final Set<UUID> FIRST_VISIT = ConcurrentHashMap.newKeySet();
+    /** Where new players arrive, once it has been kept free. */
+    private static BlockPos arrival;
     private static final int TOWN_ARRIVAL_HEIGHT = 64;
     private static final ModConfigSpec CONFIG_SPEC;
     private static final ModConfigSpec.IntValue SCOUT_LIMIT;
@@ -118,8 +124,6 @@ public class EarthWarpBridge {
     static final boolean TOWNS = ModList.get().isLoaded("openpartiesandclaims");
     private static final Map<UUID, Long> LAST_DAMAGE_MS = new ConcurrentHashMap<>();
     private static final Map<UUID, PendingWarmup> PENDING_WARMUPS = new ConcurrentHashMap<>();
-    /** Players who still have to see the guide, once they have landed on Earth. */
-    private static final Set<UUID> GUIDE_DUE = ConcurrentHashMap.newKeySet();
     /** Earth Platform's own mark for players it has welcomed. */
     private static final String EARTH_WELCOMED = "earthplatform.welcomed";
     private static volatile Path homesteadFile;
@@ -194,6 +198,7 @@ public class EarthWarpBridge {
         loadHomesteads();
         if (TOWNS) {
             Towns.load(event.getServer());
+            Decay.load(event.getServer());
         }
     }
 
@@ -202,7 +207,10 @@ public class EarthWarpBridge {
         saveHomesteads();
         PENDING_WARMUPS.clear();
         IN_FLIGHT.clear();
-        GUIDE_DUE.clear();
+        Guide.clear();
+        if (TOWNS) {
+            Decay.save(event.getServer());
+        }
     }
 
     @SubscribeEvent
@@ -211,44 +219,78 @@ public class EarthWarpBridge {
             return;
         }
         // Only Earth worlds have anywhere to scout; stay quiet in ordinary single-player worlds.
-        if (HOMESTEADS.containsKey(player.getUUID()) || getEarthGenerator(player.server) == null) {
+        if (getEarthGenerator(player.server) == null) {
             return;
+        }
+        if (TOWNS) {
+            Decay.seen(player);
+            checkHome(player);
+        }
+        if (HOMESTEADS.containsKey(player.getUUID())) {
+            return;
+        }
+        if (!player.getTags().contains(EARTH_WELCOMED)) {
+            FIRST_VISIT.add(player.getUUID());
         }
         // Earth Platform's welcome is about 20 lines of map credits and a tip to use /earth visit, which would
         // bury this guide. Skip it, unless it also has to offer the choice of a starting place.
         if (!EarthConfig.PLAYERS_CHOOSE_START.get()) {
             player.addTag(EARTH_WELCOMED);
         }
-        GUIDE_DUE.add(player.getUUID());
     }
 
-    /** New players wait in the overworld until their terrain is ready, and chat fades, so the guide waits for landing. */
-    private static void guideLandedPlayers(MinecraftServer server) {
-        GUIDE_DUE.removeIf(id -> {
-            ServerPlayer player = server.getPlayerList().getPlayer(id);
-            if (player == null) {
-                return true;
-            }
-            if (!player.level().dimension().equals(Cubic.LEVEL)) {
-                return false;
-            }
-            sendHomesteadTutorial(player);
-            return true;
-        });
+    @SubscribeEvent
+    public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Guide.forget(player.getUUID());
+            FIRST_VISIT.remove(player.getUUID());
+        }
     }
 
-    private static void sendHomesteadTutorial(ServerPlayer player) {
-        player.sendSystemMessage(Component.literal("=== Pick your home on Earth ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        player.sendSystemMessage(Component.literal("1. Look around: ").withStyle(ChatFormatting.WHITE)
-                .append(clickableCommand("/homestead scout <place>", "/homestead scout ", "Click, then type a place or coordinates")));
-        player.sendSystemMessage(Component.literal("2. Search: ").withStyle(ChatFormatting.WHITE)
-                .append(clickableCommand("/homestead find <name>", "/homestead find ", "Click to search cities, mountains or landmarks")));
-        player.sendSystemMessage(Component.literal("3. Settle: ").withStyle(ChatFormatting.WHITE)
-                .append(clickableCommand("/homestead set [name]", "/homestead set ", "Click to make this spot your home")));
-        player.sendSystemMessage(Component.literal("Settling ends scouting. After that, travel by airship.").withStyle(ChatFormatting.GRAY));
-        player.sendSystemMessage(Component.literal("Map data credits").withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_GRAY).withUnderlined(true)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/homestead credits"))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to see who made the map data")))));
+    /** What time away did to this player's home: protect it again if it is still free, or let them pick another. */
+    private static void checkHome(ServerPlayer player) {
+        Homestead home = HOMESTEADS.get(player.getUUID());
+        if (home == null) {
+            return;
+        }
+        BlockPos pos = new BlockPos(home.x, home.y, home.z);
+        if (!Towns.maySettle(player.server, player.getUUID(), pos) && !Towns.isServerLand(player.server, pos)) {
+            HOMESTEADS.remove(player.getUUID());
+            SCOUTS_USED.remove(player.getUUID());
+            Guide.OFF.remove(player.getUUID());
+            player.setRespawnPosition(net.minecraft.world.level.Level.OVERWORLD, null, 0.0f, false, false);
+            saveHomesteads();
+            player.sendSystemMessage(Component.literal(
+                    "The land around " + home.label + " belongs to someone else now, so it's no longer your home. You can scout and settle again."
+            ).withStyle(ChatFormatting.GOLD));
+        } else if (Towns.protectHome(player, pos)) {
+            player.sendSystemMessage(Component.literal("The land around " + home.label + " wasn't protected. It is again now.").withStyle(ChatFormatting.GREEN));
+        }
+    }
+
+    /** Everyone on a server arrives at the same spot, so keep it from being claimed or wrecked. Done once per world. */
+    static void landed(ServerPlayer player) {
+        if (FIRST_VISIT.remove(player.getUUID()) && TOWNS && arrival == null && player.server.isDedicatedServer() && !homesteadsUnreadable) {
+            arrival = player.blockPosition();
+            Towns.keepFree(player.server, arrival);
+            saveHomesteads();
+            LOGGER.info("Protected the arrival area around {} as a server claim.", arrival);
+        }
+    }
+
+    static boolean hasHome(UUID id) {
+        return HOMESTEADS.containsKey(id);
+    }
+
+    static int scoutsUsed(UUID id) {
+        return SCOUTS_USED.getOrDefault(id, 0);
+    }
+
+    /** "10 trips", or nothing when they are unlimited. */
+    static String scoutsLeft(UUID id) {
+        int limit = SCOUT_LIMIT.get();
+        int left = Math.max(0, limit - scoutsUsed(id));
+        return limit == 0 ? "" : left + (left == 1 ? " trip" : " trips");
     }
 
     private static int runCredits(CommandSourceStack source) {
@@ -256,15 +298,6 @@ public class EarthWarpBridge {
         String credits = earthGen == null ? "" : earthGen.credits();
         source.sendSuccess(() -> Component.literal(credits.isEmpty() ? "This world has no map data credits." : credits).withStyle(ChatFormatting.GRAY), false);
         return 1;
-    }
-
-    private static Component clickableCommand(String label, String suggest, String hover) {
-        return Component.literal(label).withStyle(
-                Style.EMPTY
-                        .withColor(ChatFormatting.AQUA)
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, suggest))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(hover)))
-        );
     }
 
     @SubscribeEvent
@@ -308,10 +341,11 @@ public class EarthWarpBridge {
             ClaimGuard.takePuller(); // a lever pull never outlives its tick
             if (event.getServer().getTickCount() % 100 == 0) {
                 Towns.tend(event.getServer());
+                Decay.tick(event.getServer());
             }
         }
-        if (!GUIDE_DUE.isEmpty() && event.getServer().getTickCount() % 20 == 0) {
-            guideLandedPlayers(event.getServer());
+        if (event.getServer().getTickCount() % 20 == 0) {
+            Guide.tick(event.getServer());
         }
         if (PENDING_WARMUPS.isEmpty()) {
             return;
@@ -391,6 +425,11 @@ public class EarthWarpBridge {
                                         DEFAULT_ARRIVAL_HEIGHT
                                 )))
         );
+        dispatcher.register(Commands.literal("guide")
+                .requires(src -> src.getEntity() instanceof ServerPlayer)
+                .executes(ctx -> Guide.show(ctx.getSource().getPlayerOrException()))
+                .then(Commands.literal("off").executes(ctx -> Guide.off(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("done").executes(ctx -> Guide.finish(ctx.getSource().getPlayerOrException()))));
         if (TOWNS) {
             Towns.register(dispatcher);
             dispatcher.register(Commands.literal("warpcourse").then(Commands.literal("town")
@@ -762,6 +801,14 @@ public class EarthWarpBridge {
             source.sendFailure(Component.literal("You must be in the Earth dimension to set your homestead.").withStyle(ChatFormatting.RED));
             return 0;
         }
+        if (IN_FLIGHT.contains(player.getUUID()) || PENDING_WARMUPS.containsKey(player.getUUID())) {
+            source.sendFailure(Component.literal("You're about to travel. Settle once you've arrived.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        if (TOWNS && Towns.isServerLand(player.server, player.blockPosition())) {
+            source.sendFailure(Component.literal("Everyone arrives here, so nobody can settle here. Go somewhere first with /homestead scout <place>.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
         String unsafe = checkSafe(player, true);
         if (unsafe != null) {
             source.sendFailure(Component.literal("Cannot set homestead here: " + unsafe).withStyle(ChatFormatting.RED));
@@ -785,12 +832,16 @@ public class EarthWarpBridge {
         String finalLabel = label;
         source.sendSuccess(() -> Component.literal(String.format(
                 Locale.US,
-                "Homestead locked: %s (X %d, Y %d, Z %d). Spawn point set! /homestead scout is now disabled; use /home (5s warmup, 15m cooldown) or travel by airship.",
+                "Home set: %s (X %d, Y %d, Z %d). You respawn here, and /home brings you back.",
                 finalLabel, pos.getX(), pos.getY(), pos.getZ()
         )).withStyle(ChatFormatting.GREEN), false);
-        if (TOWNS && !Towns.hasTown(player.server, player.getUUID())) {
+        if (TOWNS && Towns.protectHome(player, pos)) {
             source.sendSuccess(() -> Component.literal(
-                    "Nothing is protected yet. Found a town with /town create <name> to claim this land, even if it's just you."
+                    "The land around it is protected, about 48 blocks across. Only you can build here."
+            ).withStyle(ChatFormatting.GREEN), false);
+        } else if (TOWNS && !Towns.isProtected(player.server, pos)) {
+            source.sendSuccess(() -> Component.literal(
+                    "This land isn't protected. Ask your town's staff to claim it with /town claim."
             ).withStyle(ChatFormatting.GOLD), false);
         }
         return 1;
@@ -825,6 +876,10 @@ public class EarthWarpBridge {
         if (removed == null && !scouted) {
             source.sendFailure(Component.literal(target.getGameProfile().getName() + " did not have a locked homestead or any scouting trips.").withStyle(ChatFormatting.YELLOW));
             return 0;
+        }
+        Guide.OFF.remove(target.getUUID());
+        if (TOWNS && removed != null) {
+            Towns.releaseHome(source.getServer(), target.getUUID(), new BlockPos(removed.x, removed.y, removed.z));
         }
         saveHomesteads();
         source.sendSuccess(() -> Component.literal(
@@ -945,7 +1000,8 @@ public class EarthWarpBridge {
                 online.sendSystemMessage(Component.literal("Scout cancelled: you locked your homestead.").withStyle(ChatFormatting.RED));
                 return;
             }
-            String unsafe = checkSafe(online, true);
+            // They stood still for the warmup. Loading can take a while, so walking or jumping since then is fine; falling isn't.
+            String unsafe = checkSafe(online, true, false);
             if (unsafe != null) {
                 online.sendSystemMessage(Component.literal("Scout cancelled: " + unsafe).withStyle(ChatFormatting.RED));
                 return;
@@ -973,13 +1029,17 @@ public class EarthWarpBridge {
     }
 
     private static String checkSafe(ServerPlayer player, boolean checkRecentDamage) {
+        return checkSafe(player, checkRecentDamage, true);
+    }
+
+    private static String checkSafe(ServerPlayer player, boolean checkRecentDamage, boolean needsGround) {
         if (player.isInLava()) {
             return "you are in lava.";
         }
         if (player.isOnFire()) {
             return "you are on fire.";
         }
-        if (player.fallDistance >= 1.5f || (!player.onGround() && !player.isInWater())) {
+        if (player.fallDistance >= 1.5f || (needsGround && !player.onGround() && !player.isInWater())) {
             return "you must be standing on solid ground (or in water).";
         }
         if (checkRecentDamage) {
@@ -1008,6 +1068,9 @@ public class EarthWarpBridge {
     private static void loadHomesteads() {
         HOMESTEADS.clear();
         SCOUTS_USED.clear();
+        Guide.OFF.clear();
+        FIRST_VISIT.clear();
+        arrival = null;
         homesteadsUnreadable = false;
         Path file = homesteadFile;
         if (file == null || !Files.exists(file)) {
@@ -1020,6 +1083,15 @@ public class EarthWarpBridge {
                 try {
                     if (key.startsWith(SCOUTS_KEY)) {
                         SCOUTS_USED.put(UUID.fromString(key.substring(SCOUTS_KEY.length())), Integer.parseInt(props.getProperty(key)));
+                        continue;
+                    }
+                    if (key.equals(ARRIVAL_KEY)) {
+                        String[] at = props.getProperty(key).split(",");
+                        arrival = new BlockPos(Integer.parseInt(at[0]), Integer.parseInt(at[1]), Integer.parseInt(at[2]));
+                        continue;
+                    }
+                    if (key.startsWith(GUIDE_KEY)) {
+                        Guide.OFF.add(UUID.fromString(key.substring(GUIDE_KEY.length())));
                         continue;
                     }
                     UUID id = UUID.fromString(key);
@@ -1047,7 +1119,7 @@ public class EarthWarpBridge {
         }
     }
 
-    private static void saveHomesteads() {
+    static void saveHomesteads() {
         Path file = homesteadFile;
         if (file == null || homesteadsUnreadable) {
             return;
@@ -1062,6 +1134,10 @@ public class EarthWarpBridge {
             );
         }
         SCOUTS_USED.forEach((id, used) -> props.setProperty(SCOUTS_KEY + id, String.valueOf(used)));
+        if (arrival != null) {
+            props.setProperty(ARRIVAL_KEY, arrival.getX() + "," + arrival.getY() + "," + arrival.getZ());
+        }
+        Guide.OFF.forEach(id -> props.setProperty(GUIDE_KEY + id, "true"));
         // Write beside it, then swap, so a crash can't leave half a file.
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
