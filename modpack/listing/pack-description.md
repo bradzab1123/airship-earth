@@ -40,7 +40,7 @@ The Mk I can already reach anywhere on Earth. Higher tiers charge and cool down 
 
 - Give the game **8 GB of memory**.
 - You need an **internet connection** while exploring. Terrain is downloaded as you travel.
-- Shaders are included but **off by default**. Press **K** to turn them on and **O** to choose one.
+- Photon shaders are included but **off by default**. Press **K** to turn them on.
 - Earth Platform is in beta, so back up your world before updating the pack.
 
 ## Running a server
@@ -49,4 +49,4 @@ Use NeoForge 21.1.267 with the same mods, minus Sodium, Iris and the shaders. Co
 
 ## Credits
 
-Every mod belongs to its author: Create, Create Aeronautics, Sable, Earth Platform, Create: AeroWarptics, GeckoLib, LittleTiles, CreativeCore, Create: LittleTiles Compat, Ore Distribution, JEI, MezzConfig, Inventory Tweaks ReFoxed, Sodium, Iris, Photon and Complementary Reimagined. Please support them on their own pages.
+Every mod belongs to its author: Create, Create Aeronautics, Sable, Earth Platform, Create: AeroWarptics, GeckoLib, LittleTiles, CreativeCore, Create: LittleTiles Compat, Ore Distribution, JEI, MezzConfig, Inventory Tweaks ReFoxed, Sodium, Iris and Photon. Please support them on their own pages.
