@@ -2,4 +2,5 @@
 /.env
 /modpack/dist/
 __pycache__/
+.DS_Store
 /public-server/dist/

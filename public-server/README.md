@@ -44,6 +44,19 @@ You need a host that lets you install NeoForge and upload files. Plan for 16 GB 
 
 The zip holds other people's mods. Upload it to your server, but don't publish it.
 
+### On GhostCap
+
+The same steps, with the names its panel uses:
+
+1. Choose the **New York** location.
+2. Click the version chip at the top of the server's page. Pick **NeoForge**, **Delete and reinstall**, then 1.21.1. If it lets you choose the NeoForge build, take 21.1.267. This erases the server, so only do it on a new one.
+3. **Stop** the server. In **Settings > Advanced**, check that **Java Version** is Automatic or 21.
+4. In **Files**, delete the `world` folder if there is one.
+5. Upload `airship-earth-server.zip` over **SFTP** to the server's home folder. In **Files**, open its menu and click **Extract**. Delete the zip afterwards.
+6. Carry on from step 4 above.
+
+Don't use the panel's **Modpacks** page for this server. It deletes every file, the world included, and the pack alone lacks the rollback mod and the public server's settings.
+
 To try the same folder at home first, run `EULA=TRUE docker compose -f public-server/docker-compose.yml up -d`, if you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA). Its world stays in `public-server/dist/test-data`. To run a server command, use `docker exec -u 1000 airship-earth-public-test mc-send-to-console list`, with your command in place of `list`. To watch the log, run `docker logs -f airship-earth-public-test`. `docker stop airship-earth-public-test` saves the world first.
 
 ## Moderating
