@@ -7,7 +7,7 @@ services:
     image: itzg/minecraft-server:java21
     container_name: airship-earth-public-test
     stop_grace_period: 2m
-    tty: true
+    # No tty: with one, the "stop" that Docker sends never reaches Minecraft, and it is killed unsaved
     stdin_open: true
     dns: [1.1.1.1, 1.0.0.1]
     ports:
@@ -25,6 +25,10 @@ services:
       OVERRIDE_SERVER_PROPERTIES: "false"
       REMOVE_OLD_MODS: "true"
       OPS: "${OPS:-}"
+      # Lets mc-send-to-console send commands
+      CREATE_CONSOLE_IN_PIPE: "true"
+      # Time to save before it is killed. Keep it under stop_grace_period
+      STOP_DURATION: "110"
     volumes:
       - ./dist/test-data:/data
       - ./dist/server/mods:/mods:ro

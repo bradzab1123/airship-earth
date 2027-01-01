@@ -44,7 +44,7 @@ You need a host that lets you install NeoForge and upload files. Plan for 16 GB 
 
 The zip holds other people's mods. Upload it to your server, but don't publish it.
 
-To try the same folder at home first, run `EULA=TRUE docker compose -f public-server/docker-compose.yml up -d`, if you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA). Its world stays in `public-server/dist/test-data`. For the server console, run `docker attach airship-earth-public-test`, and leave it with Ctrl-P then Ctrl-Q.
+To try the same folder at home first, run `EULA=TRUE docker compose -f public-server/docker-compose.yml up -d`, if you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA). Its world stays in `public-server/dist/test-data`. To run a server command, use `docker exec -u 1000 airship-earth-public-test mc-send-to-console list`, with your command in place of `list`. To watch the log, run `docker logs -f airship-earth-public-test`. `docker stop airship-earth-public-test` saves the world first.
 
 ## Moderating
 
