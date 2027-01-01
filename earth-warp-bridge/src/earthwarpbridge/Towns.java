@@ -289,6 +289,17 @@ final class Towns {
         return claim != null && claim.getPlayerId().equals(PlayerConfig.SERVER_CLAIM_UUID);
     }
 
+    /** Whether this player stands on a town's land, which is held in its mayor's name, in any dimension. */
+    static boolean isTownLand(ServerPlayer player) {
+        MinecraftServer server = player.server;
+        IPlayerChunkClaimAPI claim = OpenPACServerAPI.get(server).getServerClaimsManager().get(player.level().dimension().location(), player.blockPosition());
+        if (claim == null) {
+            return false;
+        }
+        IServerPartyAPI party = parties(server).getPartyByMember(claim.getPlayerId());
+        return party != null && party.getOwner().getUUID().equals(claim.getPlayerId()) && byParty(party.getId()) != null;
+    }
+
     /** Frees the land that came with a home, unless it is part of a town now. */
     static void releaseHome(MinecraftServer server, UUID player, BlockPos home) {
         if (parties(server).getPartyByMember(player) != null) {

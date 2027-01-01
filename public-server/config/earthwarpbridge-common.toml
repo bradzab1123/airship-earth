@@ -3,3 +3,6 @@ scoutLimit = 10
 
 # Players without a home fly around unharmed, and can't build, fight or take anything, until /homestead set.
 exploreFirst = true
+
+# Players can't hurt each other on a town's land. Homes that aren't part of a town don't count.
+safeTowns = true

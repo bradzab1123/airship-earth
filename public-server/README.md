@@ -19,7 +19,8 @@ A server anyone can join, where towns protect their land, ships can be claimed, 
 | Wrecking or claiming the spot where everyone arrives | A server claim, made when the first new player lands |
 | Dead houses holding a landmark | After 14 days without anyone from the home or town playing, its land and ships lose protection. The buildings stay until someone takes them |
 | Damage on unclaimed land | Moderators roll it back |
-| Fighting | Nothing. PvP is on everywhere, towns included |
+| Fighting in a town | Earth Warp Bridge. Players can't hurt each other on a town's land, or shoot into or out of it |
+| Fighting anywhere else | Nothing. PvP is on, also at a home that isn't part of a town |
 
 **A ship without an active Claim Block isn't protected, even when it is parked in its owner's town.** Tell players this early.
 
@@ -97,6 +98,7 @@ Moderators are operators at level 3. They can kick, ban, roll back and enter any
 | Largest town | `openpartiesandclaims-server.toml` | 64 members (`maxPartyMembers`, the mod's default) |
 | Free scouting trips before settling | `earthwarpbridge-common.toml` | 10 |
 | Players without a home fly unharmed, and can't build, fight or take anything | `earthwarpbridge-common.toml` | `exploreFirst = true` |
+| Players can't hurt each other on a town's land | `earthwarpbridge-common.toml` | `safeTowns = true`. Needs Earth Warp Bridge 1.5.0 or newer |
 | Largest ship | `simulated-server.toml` | 16,000 blocks |
 | Voice chat port | `voicechat/voicechat-server.properties` | `-1`, the game's own port. Needs Earth Warp Bridge 1.4.0 or newer |
 | How far voices carry | `voicechat/voicechat-server.properties` | 48 blocks (`max_voice_distance`, the mod's default) |

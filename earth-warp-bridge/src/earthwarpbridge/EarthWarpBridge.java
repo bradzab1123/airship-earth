@@ -111,6 +111,7 @@ public class EarthWarpBridge {
     private static final ModConfigSpec CONFIG_SPEC;
     private static final ModConfigSpec.IntValue SCOUT_LIMIT;
     private static final ModConfigSpec.BooleanValue EXPLORE_FIRST;
+    private static final ModConfigSpec.BooleanValue SAFE_TOWNS;
 
     static {
         ModConfigSpec.Builder config = new ModConfigSpec.Builder();
@@ -122,6 +123,9 @@ public class EarthWarpBridge {
                 "On a dedicated server, let players without a home fly around unharmed until they use /homestead set.",
                 "They can't build, fight or take anything until then."
         ).define("exploreFirst", false);
+        SAFE_TOWNS = config.comment(
+                "Players can't hurt each other on a town's land. Homes that aren't part of a town don't count."
+        ).define("safeTowns", true);
         CONFIG_SPEC = config.build();
     }
 
@@ -137,6 +141,9 @@ public class EarthWarpBridge {
         container.registerConfig(ModConfig.Type.COMMON, CONFIG_SPEC);
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(new Explorer());
+        if (TOWNS) {
+            NeoForge.EVENT_BUS.register(new SafeTowns());
+        }
         LOGGER.info("Earth Warp Bridge initialized (Earth Platform <-> AeroWarptics + Homestead/Home).");
     }
 
@@ -286,6 +293,10 @@ public class EarthWarpBridge {
 
     static boolean exploreFirst() {
         return EXPLORE_FIRST.get();
+    }
+
+    static boolean safeTowns() {
+        return SAFE_TOWNS.get();
     }
 
     static boolean hasHome(UUID id) {

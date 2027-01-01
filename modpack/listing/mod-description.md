@@ -34,6 +34,7 @@ With **Open Parties and Claims** installed, players can found towns.
 
 - `scoutLimit` in `config/earthwarpbridge-common.toml` limits scouting trips. It is unlimited by default.
 - `exploreFirst` in the same file, for dedicated servers: players without a home fly around unharmed, and can't build, fight or take anything, until `/homestead set`. It is off by default.
+- `safeTowns` (1.5.0) in the same file: players can't hurt each other on a town's land. It is on by default. Homes that aren't part of a town don't count.
 
 - `/earth goto`, `home`, `sethome`, `delhome`, `tp` and `random` are blocked for non-operators, so players can't teleport out of danger.
 - `/homestead reset <player>` lets an operator clear a player's home.

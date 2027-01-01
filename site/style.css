@@ -38,6 +38,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .addr button { border: 0; background: none; border-left: 3px solid var(--ink); font-weight: 700; padding: 0 10px; min-width: 5.6rem; }
 .addr button:hover { background: var(--ink); color: var(--bg); }
 .small { font-size: .95rem; margin: 0; }
+#source .addr code { white-space: nowrap; font-size: clamp(.9rem, 1.5vw, 1.1rem); padding-inline: 12px 6px; }
+#source .addr, #source .get { max-width: 30rem; width: 100%; margin-bottom: 10px; } #source dl { margin-top: 14px; }
 ol { margin: 0; padding: 0; list-style: none; max-width: 34rem; }
 ol li { padding: 12px 0; border-top: 2px solid var(--ink); }
 ol b { display: block; }
@@ -62,7 +64,7 @@ footer p { max-width: 70rem; }
   /* Keep the download and the address on the first screen. */
   .words .join { order: 1; max-width: none; } .words .pitch { order: 2; }
   .words section:first-child { gap: 18px; padding-top: 18px; }
-  .get { padding: 12px 15px; } .addr code { font-size: 1.1rem; padding: 12px 15px; }
+  .get { padding: 12px 15px; } .addr code { font-size: 1.1rem; padding: 12px 15px; } #source .addr code { font-size: .9rem; }
   html { scroll-padding-top: 50svh; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } body, footer, .world { transition: none; } }
