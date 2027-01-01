@@ -2,7 +2,7 @@
 
 Compiles against the mods in the CurseForge instance, so it needs no Gradle and
 no downloads: just JDK 21 and an "Airship Earth" instance that has Open Parties
-and Claims in it. Set JAVA_HOME_21 if JDK 21 isn't in the usual place, and
+and Claims and Simple Voice Chat in it. Set JAVA_HOME_21 if JDK 21 isn't in the usual place, and
 INSTANCE to use another profile.
 
     python earth-warp-bridge/build.py

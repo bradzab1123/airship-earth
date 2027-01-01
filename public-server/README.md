@@ -39,7 +39,7 @@ You need a host that lets you install NeoForge and upload files. Plan for 16 GB 
 4. Check that the panel didn't change `level-type`, `level-name` or `allow-flight` in `server.properties`.
 5. Start the server. It is ready when the log says `Done`.
 6. In the console, run `op <your name>`, then `op` each moderator.
-7. Ask the host to open **UDP** as well as TCP on the game port. Sable tries to send ship movement over UDP.
+7. Ask the host to open **UDP** as well as TCP on the game port. Sable sends ship movement over UDP, and voice chat uses the same port.
 8. Turn on the host's daily backups. Rollbacks don't replace them.
 
 The zip holds other people's mods. Upload it to your server, but don't publish it.
@@ -98,6 +98,8 @@ Moderators are operators at level 3. They can kick, ban, roll back and enter any
 | Free scouting trips before settling | `earthwarpbridge-common.toml` | 10 |
 | Players without a home fly unharmed, and can't build, fight or take anything | `earthwarpbridge-common.toml` | `exploreFirst = true` |
 | Largest ship | `simulated-server.toml` | 16,000 blocks |
+| Voice chat port | `voicechat/voicechat-server.properties` | `-1`, the game's own port. Needs Earth Warp Bridge 1.4.0 or newer |
+| How far voices carry | `voicechat/voicechat-server.properties` | 48 blocks (`max_voice_distance`, the mod's default) |
 | Players at once | `server.properties` | 10. Raise it to 30 once it runs well |
 
 Leave `forceloadEnable` in `aeroclaims-server.toml` off. A ship with a Rift Drive that is kept loaded with nobody near moves to about double its real position on Earth.

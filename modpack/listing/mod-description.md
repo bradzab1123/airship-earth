@@ -37,6 +37,7 @@ With **Open Parties and Claims** installed, players can found towns.
 
 - `/earth goto`, `home`, `sethome`, `delhome`, `tp` and `random` are blocked for non-operators, so players can't teleport out of danger.
 - `/homestead reset <player>` lets an operator clear a player's home.
+- **Simple Voice Chat on one port** (1.4.0): with `port=-1` in `config/voicechat/voicechat-server.properties`, voice chat shares the game's UDP port with Sable, for hosts that only open one.
 - Players joining a server don't need this mod. Only the server does.
 
 For single player, install it in your own game.
@@ -58,4 +59,4 @@ This mod changes some AeroWarptics recipes so a Rift Drive can be built before r
 
 ## Licence and credits
 
-The code is MIT. The recipes are adapted from Create: AeroWarptics by IceConchy and are shared under CC BY-NC-SA 4.0. This is an unofficial add-on, not affiliated with the authors of either mod.
+The code is MIT. The recipes are adapted from Create: AeroWarptics by IceConchy and are shared under CC BY-NC-SA 4.0. The code that shares the UDP port comes from [voicechat-aeronautics-fix](https://github.com/AlphaSuckss/voicechat-aeronautics-fix) by AlphaSucks (MIT). This is an unofficial add-on, not affiliated with the authors of those mods.

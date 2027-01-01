@@ -54,7 +54,7 @@ Join from the same computer at `localhost`, or from your network at that compute
 
 ### Let friends join over the internet
 
-Forward port 25565, TCP and UDP, on your router to the computer running Docker, then give friends your public IP address. Anyone with the address can try to join, so set `ENABLE_WHITELIST=true` and list usernames in `WHITELIST`.
+Forward port 25565, TCP and UDP, and port 24454, UDP, for voice chat, on your router to the computer running Docker, then give friends your public IP address. Anyone with the address can try to join, so set `ENABLE_WHITELIST=true` and list usernames in `WHITELIST`.
 
 Friends need the same pack version as the server.
 
@@ -153,6 +153,6 @@ The Mk I can already reach anywhere on Earth. Higher tiers charge and cool down 
 
 ## Licence and credits
 
-The code here is [MIT](LICENSE). The warp recipes are adapted from [Create: AeroWarptics](https://www.curseforge.com/minecraft/mc-mods/create-aerowarptics) by IceConchy under CC BY-NC-SA 4.0. Other mods are downloaded from CurseForge and Modrinth and belong to their authors. The server runs on [itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server).
+The code here is [MIT](LICENSE). The warp recipes are adapted from [Create: AeroWarptics](https://www.curseforge.com/minecraft/mc-mods/create-aerowarptics) by IceConchy under CC BY-NC-SA 4.0. The code that lets voice chat share the game's port comes from [voicechat-aeronautics-fix](https://github.com/AlphaSuckss/voicechat-aeronautics-fix) by AlphaSucks (MIT). Other mods are downloaded from CurseForge and Modrinth and belong to their authors. The server runs on [itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server).
 
 Not affiliated with Mojang, Microsoft, or the authors of the mods.

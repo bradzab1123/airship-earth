@@ -1,0 +1,274 @@
+// From voicechat-aeronautics-fix by AlphaSucks (MIT, see NOTICE.txt):
+// https://github.com/AlphaSuckss/voicechat-aeronautics-fix
+package earthwarpbridge.voice;
+
+import com.mojang.logging.LogUtils;
+import de.maxhenkel.voicechat.api.RawUdpPacket;
+import de.maxhenkel.voicechat.api.VoicechatSocket;
+import earthwarpbridge.mixin.ServerConnectionListenerAccessor;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelHandler;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.ChannelPipeline;
+import io.netty.channel.socket.DatagramChannel;
+import io.netty.channel.socket.DatagramPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerConnectionListener;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.slf4j.Logger;
+
+import java.net.BindException;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
+import java.net.SocketException;
+import java.nio.channels.AsynchronousCloseException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Lets Simple Voice Chat use the game's own UDP port, which Sable already holds for ship movement.
+ * Voice packets start with 0xFF and go to voice chat; everything else goes on to Sable.
+ * On any other port, voice chat opens a normal socket.
+ */
+public final class SharedPortSocket implements VoicechatSocket {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final byte VOICECHAT_MAGIC_BYTE = (byte) 0xFF;
+    private static final String HANDLER_NAME = "earthwarpbridge:voicechat";
+    private static final int MAX_PACKET_SIZE = 4096;
+    private static final int QUEUE_SIZE = 4096;
+    private static final long DROP_WARNING_INTERVAL_MS = 60_000;
+
+    private final BlockingQueue<RawUdpPacket> received = new ArrayBlockingQueue<>(QUEUE_SIZE);
+    private final AtomicLong droppedPackets = new AtomicLong();
+    private volatile long lastDropWarning;
+    private volatile Channel sharedChannel;
+    private volatile VoicePacketHandler handler;
+    private volatile DatagramSocket ownSocket;
+    private final byte[] readBuffer = new byte[MAX_PACKET_SIZE];
+    private volatile boolean closed = true;
+
+    @Override
+    public void open(final int port, final String bindAddress) throws Exception {
+        if (!this.closed) {
+            throw new IllegalStateException("Socket already opened");
+        }
+        final Channel channel = findDatagramChannel(port);
+        if (channel != null) {
+            final VoicePacketHandler newHandler = new VoicePacketHandler();
+            channel.eventLoop().submit(() -> addHandler(channel.pipeline(), newHandler)).get(10, TimeUnit.SECONDS);
+            this.sharedChannel = channel;
+            this.handler = newHandler;
+            this.closed = false;
+            LOGGER.info("Voice chat shares UDP port {} with Sable", port);
+            return;
+        }
+        this.ownSocket = bind(port, bindAddress);
+        this.closed = false;
+    }
+
+    private static void addHandler(final ChannelPipeline pipeline, final VoicePacketHandler handler) {
+        final List<ChannelHandler> stale = new ArrayList<>();
+        for (final Map.Entry<String, ChannelHandler> entry : pipeline) {
+            if (entry.getValue() instanceof VoicePacketHandler) {
+                stale.add(entry.getValue());
+            }
+        }
+        stale.forEach(pipeline::remove);
+        pipeline.addFirst(HANDLER_NAME, handler);
+    }
+
+    private static Channel findDatagramChannel(final int port) {
+        if (port <= 0) {
+            return null;
+        }
+        final MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        final ServerConnectionListener connection = server == null ? null : server.getConnection();
+        if (connection == null) {
+            return null;
+        }
+        final List<ChannelFuture> channels = ((ServerConnectionListenerAccessor) connection).earthwarpbridge$getChannels();
+        synchronized (channels) {
+            for (final ChannelFuture future : channels) {
+                final Channel channel = future.channel();
+                if (channel instanceof DatagramChannel && channel.isActive()
+                        && channel.localAddress() instanceof final InetSocketAddress address && address.getPort() == port) {
+                    return channel;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static DatagramSocket bind(final int port, final String bindAddress) throws Exception {
+        InetAddress address = null;
+        if (!bindAddress.isEmpty()) {
+            try {
+                address = InetAddress.getByName(bindAddress);
+            } catch (final Exception e) {
+                LOGGER.error("Failed to parse voice chat bind address '{}', binding to all addresses", bindAddress, e);
+            }
+        }
+        try {
+            return new DatagramSocket(port, address);
+        } catch (final BindException e) {
+            if (address == null) {
+                throw e;
+            }
+            LOGGER.error("Failed to bind voice chat to address '{}', binding to all addresses", bindAddress);
+            return new DatagramSocket(port);
+        }
+    }
+
+    @Override
+    public RawUdpPacket read() throws Exception {
+        final DatagramSocket socket = this.ownSocket;
+        if (socket != null) {
+            final java.net.DatagramPacket packet = new java.net.DatagramPacket(this.readBuffer, this.readBuffer.length);
+            socket.receive(packet);
+            final long timestamp = System.currentTimeMillis();
+            return new Packet(Arrays.copyOf(packet.getData(), packet.getLength()), timestamp, packet.getSocketAddress());
+        }
+        while (!this.isClosed()) {
+            final RawUdpPacket packet = this.received.poll(250, TimeUnit.MILLISECONDS);
+            if (packet != null) {
+                return packet;
+            }
+        }
+        throw new SocketException("Socket closed", new AsynchronousCloseException());
+    }
+
+    @Override
+    public void send(final byte[] data, final SocketAddress address) throws Exception {
+        if (this.closed) {
+            return;
+        }
+        final DatagramSocket socket = this.ownSocket;
+        if (socket != null) {
+            socket.send(new java.net.DatagramPacket(data, data.length, address));
+            return;
+        }
+        final VoicePacketHandler current = this.handler;
+        final ChannelHandlerContext context = current == null ? null : current.context;
+        if (context != null && address instanceof final InetSocketAddress recipient) {
+            context.writeAndFlush(new DatagramPacket(Unpooled.wrappedBuffer(data), recipient), context.voidPromise());
+        }
+    }
+
+    @Override
+    public int getLocalPort() {
+        final DatagramSocket socket = this.ownSocket;
+        if (socket != null) {
+            return socket.getLocalPort();
+        }
+        final Channel channel = this.sharedChannel;
+        return channel != null && channel.localAddress() instanceof final InetSocketAddress address ? address.getPort() : -1;
+    }
+
+    @Override
+    public void close() {
+        if (this.closed) {
+            return;
+        }
+        this.closed = true;
+        final DatagramSocket socket = this.ownSocket;
+        if (socket != null) {
+            try {
+                socket.close();
+            } catch (final Throwable ignored) {
+            }
+        }
+        final Channel channel = this.sharedChannel;
+        final VoicePacketHandler current = this.handler;
+        if (channel != null && current != null && channel.isOpen()) {
+            channel.eventLoop().execute(() -> {
+                if (channel.pipeline().context(current) != null) {
+                    channel.pipeline().remove(current);
+                }
+            });
+        }
+        this.received.clear();
+    }
+
+    @Override
+    public boolean isClosed() {
+        if (this.closed) {
+            return true;
+        }
+        final Channel channel = this.sharedChannel;
+        return channel != null && !channel.isOpen();
+    }
+
+    private void onDropped() {
+        final long dropped = this.droppedPackets.incrementAndGet();
+        final long now = System.currentTimeMillis();
+        if (now - this.lastDropWarning >= DROP_WARNING_INTERVAL_MS) {
+            this.lastDropWarning = now;
+            LOGGER.warn("Voice chat is falling behind: {} voice packets dropped so far", dropped);
+        }
+    }
+
+    private final class VoicePacketHandler extends ChannelInboundHandlerAdapter {
+        private volatile ChannelHandlerContext context;
+
+        @Override
+        public void handlerAdded(final ChannelHandlerContext context) {
+            this.context = context;
+        }
+
+        @Override
+        public void handlerRemoved(final ChannelHandlerContext context) {
+            this.context = null;
+        }
+
+        @Override
+        public void channelRead(final ChannelHandlerContext context, final Object message) {
+            if (message instanceof final DatagramPacket datagram) {
+                final ByteBuf content = datagram.content();
+                if (content.isReadable() && content.getByte(content.readerIndex()) == VOICECHAT_MAGIC_BYTE) {
+                    try {
+                        if (content.readableBytes() <= MAX_PACKET_SIZE && !SharedPortSocket.this.closed) {
+                            final RawUdpPacket packet = new Packet(ByteBufUtil.getBytes(content), System.currentTimeMillis(), datagram.sender());
+                            if (!SharedPortSocket.this.received.offer(packet)) {
+                                SharedPortSocket.this.onDropped();
+                            }
+                        }
+                    } finally {
+                        datagram.release();
+                    }
+                    return;
+                }
+            }
+            context.fireChannelRead(message);
+        }
+    }
+
+    private record Packet(byte[] data, long timestamp, SocketAddress address) implements RawUdpPacket {
+        @Override
+        public byte[] getData() {
+            return this.data;
+        }
+
+        @Override
+        public long getTimestamp() {
+            return this.timestamp;
+        }
+
+        @Override
+        public SocketAddress getSocketAddress() {
+            return this.address;
+        }
+    }
+}

@@ -11,6 +11,7 @@ Pick a real place to call home. Build a working airship out of Create parts. The
 - **Planet-wide warping in survival.** AeroWarptics' Rift Drives are tuned so every tier can reach anywhere on Earth. Higher tiers charge faster. The drives can be built before you reach the End.
 - **A fair start.** Scout the planet, choose one spot, and lock it in as your home.
 - **Towns and ship claims.** Protect your land with `/town create Skyport`, and your ship with a Claim Block.
+- **Proximity voice chat.** Talk to the players near you. Press **V** to set it up.
 - **Ores near the surface.** Iron, zinc, gold and redstone also turn up close to the ground you stand on, for all that machinery.
 
 ## Getting started
@@ -46,8 +47,8 @@ The Mk I can already reach anywhere on Earth. Higher tiers charge and cool down 
 
 ## Running a server
 
-Use NeoForge 21.1.267 with the same mods, minus Sodium, Iris and the shaders. Copy the pack's `config` folder, set `level-type=earthplatform\:earth` before the first start, and set `allow-flight=true` so airship passengers aren't kicked.
+Use NeoForge 21.1.267 with the same mods, minus Sodium, Iris and the shaders. Copy the pack's `config` folder, set `level-type=earthplatform\:earth` before the first start, and set `allow-flight=true` so airship passengers aren't kicked. Voice chat needs UDP port 24454 open.
 
 ## Credits
 
-Every mod belongs to its author: Create, Create Aeronautics, Sable, Earth Platform, Create: AeroWarptics, GeckoLib, Open Parties and Claims, Create Aeronautics: Claims, Ore Distribution, JEI, MezzConfig, Inventory Tweaks ReFoxed, Sodium, Iris and Photon. Please support them on their own pages.
+Every mod belongs to its author: Create, Create Aeronautics, Sable, Earth Platform, Create: AeroWarptics, GeckoLib, Open Parties and Claims, Create Aeronautics: Claims, Simple Voice Chat, JEI, MezzConfig, Inventory Tweaks ReFoxed, Sodium, Iris and Photon. Please support them on their own pages.

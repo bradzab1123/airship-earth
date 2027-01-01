@@ -22,6 +22,8 @@ services:
       - "${PORT:-25565}:25565"
       # Sable tries to send airship movement over UDP on the same port
       - "${PORT:-25565}:25565/udp"
+      # Voice chat
+      - "24454:24454/udp"
     environment:
       EULA: "${EULA:?Set EULA=TRUE in .env after reading https://aka.ms/MinecraftEULA}"
       TZ: "${TZ:-UTC}"
@@ -38,19 +40,20 @@ services:
         sable:fg9dTRz9
       MODRINTH_DOWNLOAD_DEPENDENCIES: "required"
       # Earth Platform, JEI, MezzConfig,
-      # Ore Distribution, AeroWarptics, GeckoLib, Inventory Tweaks ReFoxed,
-      # Open Parties and Claims, Create Aeronautics: Claims
+      # AeroWarptics, GeckoLib, Inventory Tweaks ReFoxed,
+      # Open Parties and Claims, Create Aeronautics: Claims,
+      # Simple Voice Chat
       CF_API_KEY: "${CF_API_KEY:?Set CF_API_KEY in .env}"
       CURSEFORGE_FILES: |
         1810265:10014922
         238222:9205121
         1689768:9527937
-        1612351:9374584
         1659672:9953657
         388172:9939003
         976858:6407807
         636608:9927815
         1514529:9221909
+        416089:10250673
       REMOVE_OLD_MODS: "true"
 
       # The world type only applies when the world is first created.
