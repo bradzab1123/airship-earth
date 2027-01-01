@@ -345,6 +345,25 @@ public class EarthWarpBridge {
         }
     }
 
+    /** The lava mixins are optional, so an Earth Platform update can switch them off without an error. Say so in the log. */
+    @SubscribeEvent
+    public void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+        try {
+            var cavity = Class.forName("io.earthplatform.minecraft.cubic.gen.Underground")
+                    .getDeclaredMethod("cavity", int.class, int.class, int.class, int.class);
+            cavity.setAccessible(true);
+            // 200 blocks under ground that is 1000 high: lava only if the depth is measured from the ground
+            if (((net.minecraft.world.level.block.state.BlockState) cavity.invoke(null, 800, 1000, 63, 118))
+                    .is(net.minecraft.world.level.block.Blocks.LAVA)) {
+                LOGGER.info("Cave lava follows the local ground level.");
+                return;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOGGER.debug("Could not check cave lava", e);
+        }
+        LOGGER.warn("Cave lava change is off: this Earth Platform version places lava differently. High land will have no cave lava.");
+    }
+
     @SubscribeEvent
     public void onServerTick(ServerTickEvent.Post event) {
         if (TOWNS) {

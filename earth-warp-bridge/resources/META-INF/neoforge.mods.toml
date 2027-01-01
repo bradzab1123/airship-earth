@@ -11,6 +11,9 @@ description = '''Bridge connecting Earth Platform place names to Create: AeroWar
 [[mixins]]
 config = "earthwarpbridge.mixins.json"
 
+[[mixins]]
+config = "earthwarpbridge.lava.mixins.json"
+
 [[dependencies.earthwarpbridge]]
 modId = "neoforge"
 type = "required"

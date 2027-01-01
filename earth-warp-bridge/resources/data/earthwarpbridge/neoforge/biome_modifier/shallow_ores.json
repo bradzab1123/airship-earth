@@ -1,0 +1,19 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "earthwarpbridge:shallow_iron",
+    "earthwarpbridge:shallow_zinc",
+    "earthwarpbridge:shallow_gold",
+    "earthwarpbridge:shallow_redstone",
+    "earthwarpbridge:shallow_clay",
+    "earthwarpbridge:lava_pockets",
+    "earthwarpbridge:slope_lava_pockets",
+    "earthwarpbridge:slope_iron",
+    "earthwarpbridge:slope_zinc",
+    "earthwarpbridge:slope_gold",
+    "earthwarpbridge:slope_redstone",
+    "earthwarpbridge:slope_clay"
+  ],
+  "step": "underground_ores"
+}

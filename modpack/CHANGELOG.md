@@ -11,6 +11,9 @@
 - Land and claimed ships lose their protection after 14 days without anyone from the home or town playing.
 - On servers, the spot where everyone arrives can't be claimed or damaged.
 - Removed LittleTiles, CreativeCore and Create: LittleTiles Compat. **Their blocks disappear from existing worlds, so back up first.**
+- Iron, zinc, gold, redstone and clay now also generate close to the surface, on flat land and inside mountains. Only land nobody has visited yet changes.
+- Lava is back to about its normal depth everywhere, measured from the local ground instead of sea level, and small lava pockets can turn up higher. Most high land had no lava at all.
+- Starter recipes for places without trees, sugar cane or sea: bone meal and short grass with wheat seeds make an oak sapling, with dirt a sugar cane, with a water bucket a kelp.
 - Settings and a build script for a public server.
 
 ## 1.0.0
