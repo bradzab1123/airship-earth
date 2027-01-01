@@ -48,4 +48,4 @@ CurseForge wants the pack zip exported from its own app, with the manifest left 
 npx wrangler deploy --name airship-earth --assets ./site --compatibility-date 2026-12-31
 ```
 
-When the pack is approved, replace the "isn't on CurseForge yet" paragraph in `site/index.html` with the link in the comment above it.
+The site says the server is open and links to the pack's CurseForge page, so publish it once the pack is approved and the server is open.

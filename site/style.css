@@ -1,48 +1,71 @@
-:root { --ice: #eef4f7; --ink: #10233f; --sea: #244c92; --deep: #1c3e80; --wood: #7a4a22; }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--ice); color: var(--ink); font: 1.125rem/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
-header { position: relative; background: var(--sea); }
-.scroll { margin-bottom: -1px; overflow-x: auto; scrollbar-width: none; }
-.map { position: relative; aspect-ratio: 2; min-width: 860px; background: url(earth.png) 0 0 / 100% 100%; image-rendering: pixelated; cursor: crosshair; }
-.map > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#course { fill: none; stroke: #fff; stroke-width: 1; stroke-dasharray: 2 2; }
-.ship { position: absolute; width: 4.6%; transform: translate(-50%, -50%); transition: left 1.6s linear, top 1.6s linear; pointer-events: none; }
-/* The empty South Pacific. Two map blocks to each letter block. */
-h1 { position: absolute; z-index: 1; left: 2.2%; top: 56%; width: 23.3%; margin: 0; line-height: 0; pointer-events: none; }
-h1 img { width: 100%; height: auto; }
+@font-face { font-family: Anybody; src: url(fonts/anybody.woff2) format("woff2"); font-weight: 500 900; font-stretch: 75% 150%; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url(fonts/hanken.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+/* world.js changes these two with the destination. */
+:root { --bg: #f2b8a0; --ink: #2a1526; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Hanken Grotesk", system-ui, sans-serif; transition: background-color 1s; overflow-x: clip; }
+h1, h2, .dest button { font-family: Anybody, "Arial Black", sans-serif; }
+h1 { font-weight: 900; font-stretch: 150%; font-size: clamp(2.5rem, 5.1vw, 5.2rem); line-height: .86; margin: 0; letter-spacing: -.02em; text-transform: uppercase; }
+h2 { font-weight: 800; font-stretch: 125%; font-size: clamp(1.7rem, 2.7vw, 2.6rem); line-height: 1.02; margin: 0 0 1rem; text-wrap: balance; }
+p { margin: 0 0 1rem; max-width: 34rem; }
+a { color: inherit; text-underline-offset: .2em; }
+code { font: 600 .95em ui-monospace, Menlo, Consolas, monospace; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-main { max-width: 1120px; margin: 0 auto; padding: 0 1.5rem; }
-section { display: grid; grid-template-columns: 17rem minmax(0, 40rem); column-gap: 3rem; padding: 2.75rem 0; }
-section > * { grid-column: 2; margin: 0 0 1rem; }
-section > h2 { grid-column: 1; grid-row: 1 / span 9; font-size: 1.6rem; line-height: 1.2; text-wrap: balance; }
-.helm { display: block; padding-top: 0.5rem; }
-.helm h2 { font-size: clamp(1.6rem, 3.6vw, 2.6rem); margin-bottom: 1rem; }
-.command { display: flex; max-width: 46rem; background: var(--ink); color: #fff; }
-.command code { flex: 1; min-width: 0; padding: 1rem 1.25rem; font-size: clamp(1.05rem, 3vw, 1.6rem); overflow-wrap: anywhere; }
-button { font: inherit; cursor: pointer; }
-.command button { border: 0; padding: 0 1.5rem; background: #efc35a; color: var(--ink); font-weight: 700; min-width: 7rem; }
-.places { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
-.places button { border: 0; background: none; padding: 0.5rem 0; color: var(--sea); text-decoration: underline; text-underline-offset: 0.2em; }
-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
-a { color: var(--sea); }
-.get { display: inline-block; padding: 0.9rem 1.5rem; background: var(--sea); color: #fff; font-weight: 700; text-decoration: none; }
-.status { font-size: 1.35rem; line-height: 1.4; font-weight: 600; color: var(--wood); }
-.aside { font-size: 1rem; }
-ul { padding-left: 1.2rem; }
-li { margin-bottom: 0.5rem; }
-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.6rem 1.5rem; }
-dd { margin: 0; }
-footer { background: var(--deep); color: #fff; margin-top: 2rem; padding: 2rem 1.5rem; font-size: 1rem; }
-footer p { max-width: 1072px; margin: 0 auto 0.75rem; }
-footer a { color: #fff; }
-:focus-visible { outline: 3px solid #d9822b; outline-offset: 2px; }
+.page { display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
+.words { padding: 0 1rem 0 max(4vw, 20px); position: relative; z-index: 1; pointer-events: none; }
+.words a, .words button, .words p, .words code, .words dl, .words ol { pointer-events: auto; }
+.words section { padding: 9vh 0; min-height: 78vh; display: flex; flex-direction: column; justify-content: center; }
+.words section:first-child { min-height: 100vh; min-height: 100svh; padding: 28px 0; justify-content: space-between; gap: 24px; }
 
-@media (max-width: 860px) {
-  h1 { position: static; width: auto; padding: 1.25rem 1.5rem; }
-  h1 img { max-width: 20rem; }
-  section { display: block; padding: 1.75rem 0; }
-  section > h2 { margin-bottom: 0.75rem; }
-  dl { display: block; }
-  dd { margin-bottom: 0.9rem; }
+/* The land, the ship and the destinations are one block that never leaves the screen. */
+.world { position: sticky; top: 0; height: 100vh; height: 100svh; }
+.world canvas { position: absolute; top: 0; left: 0; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+.dest { position: absolute; left: 0; right: 24px; bottom: 20px; }
+.dest div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dest button { text-align: left; border: 0; border-top: 3px solid var(--ink); background: none; padding: 9px 8px 12px 10px; min-height: 48px; font-weight: 800; font-stretch: 100%; font-size: clamp(1rem, 1.35vw, 1.3rem); line-height: 1.1; }
+.dest button:hover { text-decoration: underline; text-underline-offset: .2em; }
+.dest button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.now { margin: 0 0 10px; max-width: none; display: flex; flex-wrap: wrap; gap: 2px 18px; align-items: baseline; }
+
+.join { display: grid; gap: 10px; max-width: 30rem; }
+.get { display: block; background: var(--ink); color: var(--bg); text-decoration: none; font-weight: 700; font-size: 1.2rem; padding: 15px 18px; }
+.get:hover { text-decoration: underline; }
+.addr { display: flex; border: 3px solid var(--ink); }
+.addr code { flex: 1; padding: 12px clamp(8px, 1vw, 15px); font-size: clamp(.9rem, 1.5vw, 1.15rem); align-self: center; }
+.addr button { border: 0; background: none; border-left: 3px solid var(--ink); font-weight: 700; padding: 0 10px; min-width: 5.6rem; }
+.addr button:hover { background: var(--ink); color: var(--bg); }
+.small { font-size: .95rem; margin: 0; }
+ol { margin: 0; padding: 0; list-style: none; max-width: 34rem; }
+ol li { padding: 12px 0; border-top: 2px solid var(--ink); }
+ol b { display: block; }
+dl { margin: 0 0 1rem; max-width: 36rem; }
+dl div { padding: 10px 0; border-top: 2px solid var(--ink); }
+dt { font-weight: 700; } dd { margin: 0; }
+footer { background: var(--ink); color: var(--bg); padding: 40px max(4vw, 20px); position: relative; font-size: .97rem; transition: background-color 1s; }
+footer p { max-width: 70rem; }
+
+@media (max-width: 760px) {
+  .page { display: flex; flex-direction: column; }
+  .world { order: -1; }
+  .world { height: 50vh; height: 50svh; z-index: 2; background: var(--bg); transition: background-color 1s; border-bottom: 3px solid var(--ink); }
+  .dest { left: 16px; right: 0; bottom: 0; }
+  .dest div { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .dest button { flex: none; padding: 8px 14px 10px; font-size: 1rem; }
+  .now { font-size: .9rem; margin-bottom: 6px; padding-right: 16px; }
+  .words { padding: 0 20px; }
+  .words section, .words section:first-child { min-height: 0; padding: 36px 0; }
+  .words section:first-child { padding-top: 22px; }
+  h1 { font-size: 12.4vw; }
+  /* Keep the download and the address on the first screen. */
+  .words .join { order: 1; max-width: none; } .words .pitch { order: 2; }
+  .words section:first-child { gap: 18px; padding-top: 18px; }
+  .get { padding: 12px 15px; } .addr code { font-size: 1.1rem; padding: 12px 15px; }
+  html { scroll-padding-top: 50svh; }
 }
-@media (prefers-reduced-motion: reduce) { .ship { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } body, footer, .world { transition: none; } }
+/* Without WebGL or scripts there is no block model, so show the pack picture instead. */
+.flat .world { background: url(share.png) center 30% / min(70%, 400px) no-repeat; }
+.flat .world canvas { display: none; }

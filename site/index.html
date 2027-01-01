@@ -4,96 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Airship Earth: a Create modpack on the real Earth</title>
-<meta name="description" content="Build an airship out of Create parts, then warp it to any real place on a 1:1 scale Earth. Minecraft 1.21.1, NeoForge.">
+<meta name="description" content="Build an airship out of Create parts and settle anywhere on a 1:1 scale Earth, alone or on the public server. Minecraft 1.21.1, NeoForge.">
 <link rel="canonical" href="https://airshipearth.com/">
 <meta property="og:title" content="Airship Earth">
-<meta property="og:description" content="Build an airship out of Create parts, then warp it to any real place on a 1:1 scale Earth.">
+<meta property="og:description" content="Build an airship out of Create parts and settle anywhere on a 1:1 scale Earth.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://airshipearth.com/">
 <meta property="og:image" content="https://airshipearth.com/share.png">
-<meta name="theme-color" content="#244c92">
+<meta name="theme-color" content="#f2b8a0">
 <link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<noscript><style>.world { background: url(share.png) center / min(70%, 400px) no-repeat; } .dest { display: none; }</style></noscript>
 </head>
 <body>
-<header>
-  <h1><img src="title.svg" alt="Airship Earth" width="42" height="17"></h1>
-  <div class="scroll" id="scroll">
-    <div class="map" id="map">
-      <svg viewBox="0 0 360 180" aria-hidden="true"><path id="course"/></svg>
-      <svg class="ship" id="ship" viewBox="0 0 13 11" shape-rendering="crispEdges" aria-hidden="true">
-        <path fill="#2b1a10" d="M2 0h8v1h2v1h1v2h-1v1h-2v1h-1v1h2v2h-1v1h-1v1H3v-1H2v-1H1V7h2V6H2V5H1V4H0V2h1V1h1z"/>
-        <path fill="#efe2bf" d="M2 1h8v1h1v2h-1v1H2V4H1V2h1z"/>
-        <path fill="#c9913a" d="M4 1h1v4H4zM8 1h1v4H8z"/>
-        <path fill="#8a5a30" d="M2 8h8v1H9v1H3V9H2z"/>
-      </svg>
+<div class="page">
+  <main class="words">
+    <section>
+      <h1>Airship<br>Earth</h1>
+      <div class="pitch">
+        <h2>Build an airship. Settle anywhere on the real Earth.</h2>
+        <p>A Create modpack for Minecraft 1.21.1, where one block is one metre and every mountain is where it should be. There are no cities and no roads. Whatever stands there, players built it.</p>
+      </div>
+      <div class="join">
+        <a class="get" href="https://www.curseforge.com/minecraft/modpacks/airship-earth">Get the pack on CurseForge</a>
+        <div class="addr"><code id="addr">airshipearth.com</code><button type="button" data-copy="#addr">Copy</button></div>
+        <p class="small">That's the server address. 10 players at a time for now.</p>
+      </div>
+    </section>
+
+    <section id="play" data-place="canyon">
+      <h2>From nothing to the server</h2>
+      <ol>
+        <li><b>Install the <a href="https://www.curseforge.com/download/app">CurseForge app</a>.</b> Other launchers have trouble with this pack, because Create Aeronautics only allows downloads through CurseForge.</li>
+        <li><b>Install Airship Earth in it,</b> and give the game 8 GB of memory.</li>
+        <li><b>Add airshipearth.com under Multiplayer.</b> No port needed.</li>
+        <li><b>Alone instead?</b> Create a world with the Earth world type. You need to be online, because land is downloaded as you travel.</li>
+      </ol>
+    </section>
+
+    <section data-place="table">
+      <h2>You can fly before you can build</h2>
+      <p>On the server you arrive able to fly, and nothing can hurt you. Look around with <code>/homestead scout Lisbon</code>. You get 10 of those trips.</p>
+      <p>When you like a place, land and type <code>/homestead set</code>. You choose once. From then on it's survival, and about 48 blocks around your home are protected.</p>
+      <p>Iron, zinc, gold and redstone also turn up near the surface, so you can start on machines wherever you landed.</p>
+    </section>
+
+    <section data-place="alps">
+      <h2>Then the ship goes with you</h2>
+      <p>Build it from Create parts and fly it. Fit a Rift Drive and it warps, with everyone aboard. Even the first drive reaches anywhere on Earth. Better ones charge faster.</p>
+      <p>The first takes 10 amethyst shards and 5 ender pearls, plus Create parts. You need the Nether, but not the End.</p>
+      <p>Set the course with a command, or write the place on a sign aboard and sneak + right-click it.</p>
+    </section>
+
+    <section data-place="esja">
+      <h2>Other people live here</h2>
+      <dl>
+        <div><dt>You hear whoever is near</dt><dd>Voice chat carries 48 blocks. Press V to set it up.</dd></div>
+        <div><dt>Towns share land</dt><dd><code>/town create</code> claims it. Invited friends can build at once. Strangers wait until you trust them.</dd></div>
+        <div><dt>A ship needs its own claim</dt><dd>Put a Claim Block aboard and activate it, even when it's parked in your town.</dd></div>
+        <div><dt>PvP is on everywhere</dt><dd>Towns included.</dd></div>
+        <div><dt>14 days away frees the land</dt><dd>If nobody from the home or town plays, its land and ships lose protection.</dd></div>
+        <div><dt>Chat and commands are logged</dt><dd>Moderators can undo damage.</dd></div>
+      </dl>
+    </section>
+
+    <section data-place="machu">
+      <h2>Commands for the first evening</h2>
+      <dl>
+        <div><dt><code>/homestead find Lisbon</code></dt><dd>Search towns, mountains and landmarks.</dd></div>
+        <div><dt><code>/town list</code></dt><dd>See towns that want visitors.</dd></div>
+        <div><dt><code>/warpcourse town Skyport</code></dt><dd>Set your ship's course for one.</dd></div>
+        <div><dt><code>/home</code></dt><dd>Go back, once every 15 minutes.</dd></div>
+        <div><dt><code>/guide</code></dt><dd>Show the steps for new players again.</dd></div>
+      </dl>
+      <p>The <a href="https://github.com/bradzab1123/airship-earth#commands">full list</a> and the <a href="https://github.com/bradzab1123/airship-earth#your-first-rift-drive">Rift Drive recipe</a> are on GitHub.</p>
+    </section>
+  </main>
+
+  <div class="world" id="world">
+    <canvas id="c" role="img" aria-label="A block model of the chosen place with an airship above it"></canvas>
+    <div class="dest">
+      <p class="now" aria-live="polite"><code id="cmd"></code><span id="far"></span></p>
+      <div id="list"></div>
     </div>
   </div>
-</header>
-
-<main>
-  <section class="helm" aria-labelledby="helm-title">
-    <h2 id="helm-title">Click the map. That command works in the game.</h2>
-    <div class="command"><code id="command">/warpcourse 35.36 138.73</code><button id="copy" type="button">Copy</button></div>
-    <p id="distance" aria-live="polite">The map is the real Earth, one block to the metre.</p>
-    <p class="places" id="places">
-      <button type="button" data-at="41.89 12.49">Rome</button>
-      <button type="button" data-at="35.36 138.73">Mount Fuji</button>
-      <button type="button" data-at="36.10 -112.10">Grand Canyon</button>
-      <button type="button" data-at="-33.96 18.40">Table Mountain</button>
-      <button type="button" data-at="64.15 -21.94">Reykjavík</button>
-      <button type="button" data-at="-13.16 -72.55">Machu Picchu</button>
-    </p>
-  </section>
-
-  <section>
-    <h2>What you do here</h2>
-    <p>You arrive able to fly around and look. Scout the planet, pick one real spot, and lock it in as your home. From there it is survival with Create: dig, smelt, build machines, and work up to an airship that holds together in the air.</p>
-    <p>Then build a Rift Drive, the part that warps the ship. Even the first one reaches anywhere on Earth, and it takes the ship and everyone aboard. You need the Nether for it, but not the End.</p>
-    <p class="aside">Flying before you settle is for servers. In single player you start in survival and can still scout.</p>
-  </section>
-
-  <section id="play">
-    <h2>Get the pack</h2>
-    <!-- When CurseForge approves the pack: replace this paragraph with
-         <p><a class="get" href="PACK PAGE ADDRESS">Get it on CurseForge</a></p> -->
-    <p class="status">The pack isn't on CurseForge yet. This page will link to it once it's approved.</p>
-    <p>When it's there, you'll install it in the <a href="https://www.curseforge.com/download/app">CurseForge app</a>. Give the game 8 GB of memory. For single player, create a world with the <b>Earth</b> world type.</p>
-    <p>Terrain is downloaded as you travel, so you need to be online, and a place nobody has visited takes a moment the first time.</p>
-  </section>
-
-  <section>
-    <h2>The server</h2>
-    <p class="status">It's being tested, so it isn't open yet.</p>
-    <p>The plan is groups settling in different parts of the world and flying out to meet each other. It will hold 10 players at first.</p>
-    <ul>
-      <li><b>Your home is protected</b> as soon as you set it. Start a town to claim more land with friends.</li>
-      <li><b>Your ship isn't, until you claim it.</b> Put a Claim Block aboard and activate it, even when it's parked in your own town.</li>
-      <li><b>PvP is on everywhere,</b> towns included.</li>
-      <li><b>Land and ships are released after 14 days</b> if nobody from the home or town plays.</li>
-      <li><b>Chat and commands are logged,</b> so moderators can undo damage.</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>Your first commands</h2>
-    <dl>
-      <dt><code>/homestead find Lisbon</code></dt><dd>Search towns, mountains and landmarks.</dd>
-      <dt><code>/homestead scout Lisbon</code></dt><dd>Go and look around before you choose.</dd>
-      <dt><code>/homestead set</code></dt><dd>Make this your home. Scouting then turns off.</dd>
-      <dt><code>/town create Name</code></dt><dd>Claim land together.</dd>
-      <dt><code>/home</code></dt><dd>Go back, once every 15 minutes.</dd>
-      <dt><code>/guide</code></dt><dd>Show the steps for new players again.</dd>
-    </dl>
-    <p>The <a href="https://github.com/bradzab1123/airship-earth#commands">full list</a> and the <a href="https://github.com/bradzab1123/airship-earth#your-first-rift-drive">Rift Drive recipe</a> are on GitHub.</p>
-  </section>
-</main>
-
+</div>
 <footer>
   <p>Built on <a href="https://www.curseforge.com/minecraft/mc-mods/create">Create</a>, <a href="https://www.curseforge.com/minecraft/mc-mods/create-aeronautics">Create Aeronautics</a>, <a href="https://www.curseforge.com/minecraft/mc-mods/earth-platform">Earth Platform</a>, <a href="https://www.curseforge.com/minecraft/mc-mods/create-aerowarptics">Create: AeroWarptics</a> and other mods, which belong to their authors. <a href="https://github.com/bradzab1123/airship-earth">Source code</a>.</p>
-  <p>Map image: NASA Earth Observatory, Reto Stöckli, Blue Marble Next Generation, reduced to 360 by 180 blocks.</p>
+  <p>The land on this page is real elevation data with the heights exaggerated. One block here is 65 to 205 metres. In the game it's one. Data: Mapzen Terrain Tiles, with 3DEP, SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 from NOAA, EU-DEM produced using Copernicus data funded by the European Union, and ArcticDEM created from DigitalGlobe imagery and funded under National Science Foundation awards 1043681, 1559691 and 1542736.</p>
   <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
 </footer>
-<script src="map.js"></script>
+<script src="terrain.js"></script>
+<script type="module" src="world.js"></script>
 </body>
 </html>
