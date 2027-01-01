@@ -42,6 +42,10 @@ CurseForge wants the pack zip exported from its own app, with the manifest left 
 
 ## Website
 
-[airshipearth.com](https://airshipearth.com) is the `site` folder: plain files, no build step. Cloudflare Pages publishes it from this repository, with the build command empty and the output directory set to `site`.
+[airshipearth.com](https://airshipearth.com) is the `site` folder: plain files, no build step. The Cloudflare Worker `airship-earth` publishes it on every push to its production branch, `public-server`. Change that branch to `main` in the Worker's build settings once `public-server` is merged. The build command is empty, the root directory is `/`, and the deploy command is:
+
+```
+npx wrangler deploy --name airship-earth --assets ./site --compatibility-date 2026-12-31
+```
 
 When the pack is approved, replace the "isn't on CurseForge yet" paragraph in `site/index.html` with the link in the comment above it.
