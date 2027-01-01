@@ -417,6 +417,9 @@ final class Towns {
         if (!player.level().dimension().equals(Cubic.LEVEL)) {
             return fail(player, "Towns can only be founded on Earth.");
         }
+        if (Explorer.is(player)) {
+            return fail(player, "Make your home first with /homestead set, then found the town.");
+        }
         IServerPartyAPI party = parties(server).getPartyByMember(player.getUUID());
         if (party != null && !party.getOwner().getUUID().equals(player.getUUID())) {
             return fail(player, "You're already in " + party.getOwner().getUsername() + "'s party. Leave it first with /oparties leave.");

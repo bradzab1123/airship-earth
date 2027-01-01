@@ -182,6 +182,9 @@ final class Guide {
             case LOOK -> {
                 title(player, "Step 1 of 4: Look around");
                 player.sendSystemMessage(text("Everyone starts here. Visit places to find where you want to live."));
+                if (Explorer.is(player)) {
+                    player.sendSystemMessage(text("Double-tap jump to fly. Nothing can hurt you, and you can't build until you have a home."));
+                }
                 player.sendSystemMessage(text("Go: ").append(type("/homestead scout <place>", "/homestead scout "))
                         .append(text(", like ")).append(type("Paris", "/homestead scout Paris"))
                         .append(text(" or ")).append(type("Tokyo", "/homestead scout Tokyo")));
@@ -190,16 +193,19 @@ final class Guide {
                     player.sendSystemMessage(text("Other people's towns: ").append(run("/town list", "/town list")));
                 }
                 String left = EarthWarpBridge.scoutsLeft(player.getUUID());
-                player.sendSystemMessage(text("Stand still for 5 seconds to go." + (left.isEmpty() ? "" : " You have " + left + ".")));
+                String how = (Explorer.is(player) ? "" : "Stand still for 5 seconds to go. ") + (left.isEmpty() ? "" : "You have " + left + ".");
+                if (!how.isEmpty()) {
+                    player.sendSystemMessage(text(how.trim()));
+                }
                 player.sendSystemMessage(Component.literal("Map data credits").withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_GRAY).withUnderlined(true)
                         .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/homestead credits"))
                         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to see who made the map data")))));
             }
             case SETTLE -> {
                 title(player, "Step 2 of 4: Make a home");
-                player.sendSystemMessage(text("Like it here? ").append(type("/homestead set <name>", "/homestead set ")));
+                player.sendSystemMessage(text(Explorer.is(player) ? "Like it here? Land, then " : "Like it here? ").append(type("/homestead set <name>", "/homestead set ")));
                 player.sendSystemMessage(text("Not yet? Keep looking with ").append(type("/homestead scout <place>", "/homestead scout ")));
-                player.sendSystemMessage(text((EarthWarpBridge.TOWNS ? "Your home protects the land around it, about 48 blocks across. " : "") + "You only choose once, and scouting ends."));
+                player.sendSystemMessage(text((EarthWarpBridge.TOWNS ? "Your home protects the land around it, about 48 blocks across. " : "") + "You only choose once" + (Explorer.is(player) ? ", and then you play in survival." : ", and scouting ends.")));
             }
             case TOWN -> {
                 title(player, "Step 3 of 4: Start a town");

@@ -110,6 +110,7 @@ public class EarthWarpBridge {
     private static final int TOWN_ARRIVAL_HEIGHT = 64;
     private static final ModConfigSpec CONFIG_SPEC;
     private static final ModConfigSpec.IntValue SCOUT_LIMIT;
+    private static final ModConfigSpec.BooleanValue EXPLORE_FIRST;
 
     static {
         ModConfigSpec.Builder config = new ModConfigSpec.Builder();
@@ -117,6 +118,10 @@ public class EarthWarpBridge {
                 "How many times a player may use /homestead scout before they have to settle with /homestead set.",
                 "Scouting is a free teleport anywhere on Earth, so give public servers a limit. 0 is unlimited."
         ).defineInRange("scoutLimit", 0, 0, 10_000);
+        EXPLORE_FIRST = config.comment(
+                "On a dedicated server, let players without a home fly around unharmed until they use /homestead set.",
+                "They can't build, fight or take anything until then."
+        ).define("exploreFirst", false);
         CONFIG_SPEC = config.build();
     }
 
@@ -131,6 +136,7 @@ public class EarthWarpBridge {
     public EarthWarpBridge(ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, CONFIG_SPEC);
         NeoForge.EVENT_BUS.register(this);
+        NeoForge.EVENT_BUS.register(new Explorer());
         LOGGER.info("Earth Warp Bridge initialized (Earth Platform <-> AeroWarptics + Homestead/Home).");
     }
 
@@ -278,6 +284,10 @@ public class EarthWarpBridge {
         }
     }
 
+    static boolean exploreFirst() {
+        return EXPLORE_FIRST.get();
+    }
+
     static boolean hasHome(UUID id) {
         return HOMESTEADS.containsKey(id);
     }
@@ -345,6 +355,9 @@ public class EarthWarpBridge {
             }
         }
         if (event.getServer().getTickCount() % 20 == 0) {
+            if (getEarthGenerator(event.getServer()) != null) {
+                Explorer.tick(event.getServer());
+            }
             Guide.tick(event.getServer());
         }
         if (PENDING_WARMUPS.isEmpty()) {
@@ -757,7 +770,7 @@ public class EarthWarpBridge {
         int limit = SCOUT_LIMIT.get();
         if (limit > 0 && SCOUTS_USED.getOrDefault(player.getUUID(), 0) >= limit) {
             source.sendFailure(Component.literal(
-                    "You've used all " + limit + " scouting trips. Settle where you are with /homestead set [name], or walk somewhere better first."
+                    "You've used all " + limit + " scouting trips. Settle where you are with /homestead set [name], or " + (Explorer.is(player) ? "fly" : "walk") + " somewhere better first."
             ).withStyle(ChatFormatting.RED));
             return 0;
         }
@@ -765,7 +778,7 @@ public class EarthWarpBridge {
             source.sendFailure(Component.literal("You already have a teleport in progress.").withStyle(ChatFormatting.YELLOW));
             return 0;
         }
-        String unsafe = checkSafe(player, true);
+        String unsafe = Explorer.is(player) ? null : checkSafe(player, true);
         if (unsafe != null) {
             source.sendFailure(Component.literal("Cannot scout right now: " + unsafe).withStyle(ChatFormatting.RED));
             return 0;
@@ -776,6 +789,10 @@ public class EarthWarpBridge {
             return 0;
         }
         ResolvedSpot spot = maybeSpot.get();
+        if (Explorer.is(player)) { // nothing to escape from, so nothing to wait for
+            completeScoutTeleport(source.getServer(), player, spot);
+            return 1;
+        }
         PENDING_WARMUPS.put(
                 player.getUUID(),
                 new PendingWarmup(WarmupKind.SCOUT, player.getX(), player.getY(), player.getZ(), System.currentTimeMillis(), spot, WARMUP_TICKS)
@@ -809,6 +826,10 @@ public class EarthWarpBridge {
             source.sendFailure(Component.literal("Everyone arrives here, so nobody can settle here. Go somewhere first with /homestead scout <place>.").withStyle(ChatFormatting.RED));
             return 0;
         }
+        if (Explorer.is(player) && !player.onGround() && !player.isInWater()) {
+            source.sendFailure(Component.literal("Land first, then run /homestead set again.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
         String unsafe = checkSafe(player, true);
         if (unsafe != null) {
             source.sendFailure(Component.literal("Cannot set homestead here: " + unsafe).withStyle(ChatFormatting.RED));
@@ -828,6 +849,7 @@ public class EarthWarpBridge {
         PENDING_WARMUPS.remove(player.getUUID());
         player.setRespawnPosition(Cubic.LEVEL, pos, player.getYRot(), true, false);
         saveHomesteads();
+        boolean explored = Explorer.end(player);
 
         String finalLabel = label;
         source.sendSuccess(() -> Component.literal(String.format(
@@ -843,6 +865,9 @@ public class EarthWarpBridge {
             source.sendSuccess(() -> Component.literal(
                     "This land isn't protected. Ask your town's staff to claim it with /town claim."
             ).withStyle(ChatFormatting.GOLD), false);
+        }
+        if (explored) {
+            source.sendSuccess(() -> Component.literal("Exploring is over: you can build now, and you can get hurt.").withStyle(ChatFormatting.GOLD), false);
         }
         return 1;
     }
@@ -1001,7 +1026,7 @@ public class EarthWarpBridge {
                 return;
             }
             // They stood still for the warmup. Loading can take a while, so walking or jumping since then is fine; falling isn't.
-            String unsafe = checkSafe(online, true, false);
+            String unsafe = Explorer.is(online) ? null : checkSafe(online, true, false);
             if (unsafe != null) {
                 online.sendSystemMessage(Component.literal("Scout cancelled: " + unsafe).withStyle(ChatFormatting.RED));
                 return;

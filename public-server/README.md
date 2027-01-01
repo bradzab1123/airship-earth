@@ -83,6 +83,7 @@ Moderators are operators at level 3. They can kick, ban, roll back and enter any
 | Land, towns and ships released after absence | `openpartiesandclaims-server.toml` | 14 days (336 hours, set twice: `partyExpirationTime` and `playerClaimsExpirationTime`) |
 | Largest town | `openpartiesandclaims-server.toml` | 64 members (`maxPartyMembers`, the mod's default) |
 | Free scouting trips before settling | `earthwarpbridge-common.toml` | 10 |
+| Players without a home fly unharmed, and can't build, fight or take anything | `earthwarpbridge-common.toml` | `exploreFirst = true` |
 | Largest ship | `simulated-server.toml` | 16,000 blocks |
 | Players at once | `server.properties` | 10. Raise it to 30 once it runs well |
 

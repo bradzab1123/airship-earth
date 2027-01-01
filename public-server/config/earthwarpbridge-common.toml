@@ -1,2 +1,5 @@
 # Free scouting teleports before a player has to settle with /homestead set. 0 is unlimited.
 scoutLimit = 10
+
+# Players without a home fly around unharmed, and can't build, fight or take anything, until /homestead set.
+exploreFirst = true
