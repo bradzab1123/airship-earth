@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "CaveLavaMixin",
+    "ClimateAddressMixin",
     "LavaPocketMixin"
   ],
   "injectors": {"defaultRequire": 0}

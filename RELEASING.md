@@ -25,9 +25,11 @@ CurseForge rejects packs holding jars it doesn't host, and wants the zip exporte
 
 ## Before publishing 1.1.0
 
-`bridge` in `modpack/pack.json` still points at Earth Warp Bridge 1.2.0, the version CurseForge has approved. Upload 1.3.0 from `server-mods/` with Open Parties and Claims as an optional dependency, then put its file ID there. Until then, the zip from `modpack/build.py` has no `/town` in single player. The one from `modpack/friends.py` bundles 1.3.0.
+`bridge` in `modpack/pack.json` points at Earth Warp Bridge 1.3.0, file 10805858, submitted 2027-01-01. Wait for CurseForge to approve it before importing the pack zip: the app can't download it until then.
 
-Wait for Earth Platform build 100 before uploading the pack. Builds 90 to 99 can't load new places, because the climate data moved. CurseForge doesn't allow the fixed jar that `modpack/friends.py` makes. When build 100 is out, put its file ID in `pack.json` and `docker-compose.yml`, test it, and drop the fixed jar from `public-server/build.py`.
+The pack's own CurseForge project is 1928003. It uses the same custom licence as the mod: MIT for the code, CC BY-NC-SA 4.0 for the AeroWarptics recipes.
+
+Earth Platform 90 to 99 can't load new places by themselves, because the climate data moved. Earth Warp Bridge 1.3.0 corrects the address while the game runs, so the pack works with the normal jar. `modpack/friends.py` and the fixed jar it makes are no longer needed for that.
 
 CurseForge wants the pack zip exported from its own app, with the manifest left as the app wrote it. Don't upload the zip from `modpack/build.py` itself.
 

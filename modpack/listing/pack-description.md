@@ -10,17 +10,17 @@ Pick a real place to call home. Build a working airship out of Create parts. The
 - **Airships you build and fly** with Create and Create Aeronautics.
 - **Planet-wide warping in survival.** AeroWarptics' Rift Drives are tuned so every tier can reach anywhere on Earth. Higher tiers charge faster. The drives can be built before you reach the End.
 - **A fair start.** Scout the planet, choose one spot, and lock it in as your home.
-- **Towns and ship claims.** Protect your land with `/town create <name>`, and your ship with a Claim Block.
-- **Twice the usual iron** for all that machinery.
+- **Towns and ship claims.** Protect your land with `/town create Skyport`, and your ship with a Claim Block.
+- **Ores near the surface.** Iron, zinc, gold and redstone also turn up close to the ground you stand on, for all that machinery.
 
 ## Getting started
 
 1. Create a world with the **Earth** world type.
-2. `/homestead find <name>` searches towns, mountains and landmarks.
-3. `/homestead scout <place>` takes you there to look around. Coordinates work too.
-4. `/homestead set <name>` locks in your home and spawn point. Scouting then turns off.
+2. `/homestead find Lisbon` searches towns, mountains and landmarks.
+3. `/homestead scout Lisbon` takes you there to look around. Coordinates work too.
+4. `/homestead set Home` locks in your home and spawn point. Scouting then turns off.
 5. `/home` brings you back, with a 5 second wait and a 15 minute cooldown.
-6. Fit a Rift Drive to an assembled airship and run `/warpcourse <place>` on board. You can also write the place on a sign and sneak + right-click it.
+6. Fit a Rift Drive to an assembled airship and run `/warpcourse Mount Fuji` on board. You can also write the place on a sign and sneak + right-click it.
 
 ## Your first Rift Drive
 
