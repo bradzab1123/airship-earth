@@ -4,8 +4,8 @@
     python wiki/build.py --pages  only rewrite the guides. Doesn't need the pack
 
 The recipes come from the mods in the CurseForge profile, with Earth Warp Bridge's own taken from this repository.
-Set INSTANCE to use another profile. No art or descriptions are copied out of the mods: icons.js draws every icon,
-and the only thing taken from a texture is its average colour.
+Set INSTANCE to use another profile. render.py draws the icons from the mods' own models and textures, which needs
+Pillow and numpy. That art belongs to its authors: see DRAWN below if one of them wants it gone. Descriptions aren't copied.
 
 Guides are in wiki/guides. In them:
     [[create:shaft]] or [[create:shaft|shafts]]   link to an item
@@ -25,7 +25,9 @@ CF = Path(os.environ.get("CURSEFORGE_MC") or next((p for p in HOMES if p.exists(
 INSTANCE = Path(os.environ.get("INSTANCE") or CF / "Instances/Airship Earth")
 PACK = json.loads((ROOT / "modpack/pack.json").read_text(encoding="utf-8"))
 
-WANTED = re.compile(r"data/[^/]+/(recipe|tags/item|tags/block|loot_table)/.+\.json$|assets/[^/]+/(lang/en_us|models/.+)\.json$|assets/[^/]+/textures/(block|item|entity)/.+\.png$")
+WANTED = re.compile(r"data/[^/]+/(recipe|tags/item|tags/block|loot_table)/.+\.json$|assets/[^/]+/(lang/en_us|models/.+)\.json$|assets/[^/]+/(models/.+\.(obj|mtl)|geo/.+\.json|textures/.+\.png(\.mcmeta)?)$")
+# Mods whose art must not be shown, such as {"create"}. Their items get our own simple drawings from icons.js instead.
+DRAWN = set()
 WEIGHTS = {"weightless": 0, "super_light": .25, "light": .5, "normal": 1, "heavy": 2, "super_heavy": 4}
 # Operator tools, and Create's metals for other mods. Nobody can get these in this pack.
 HIDDEN = re.compile(r".*(_spawn_egg|_placeable|command_block|command_block_minecart)|minecraft:(air|barrier|debug_stick|jigsaw|knowledge_book|light|structure_block|structure_void)"
@@ -403,6 +405,26 @@ def loot(g):
     return found, itself
 
 
+def draw_icons(g):
+    """Write icons/<mod>/<item>.webp for every item, and return the items that are left to icons.js."""
+    import render
+    icons, failed = render.render({n: v[-1] for n, v in g.files.items() if n.startswith("assets/")}, [i for i in g.items if i.split(":")[0] not in DRAWN])
+    for i, why in failed.items():
+        print(f"no icon for {i}: {why}")
+    keep = set()
+    for i, body in icons.items():
+        p = OUT / "icons" / (i.replace(":", "/") + ".webp")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if not p.exists() or p.read_bytes() != body:
+            p.write_bytes(body)
+        keep.add(p)
+    for p in (OUT / "icons").rglob("*.webp"):
+        if p not in keep:
+            p.unlink()
+    print(f"{len(icons)} icons, {sum(map(len, icons.values())) // 1024} KB")
+    return sorted(short(i) for i in g.items if i not in icons)
+
+
 def build_data():
     g = Game()
     rec = Recipes(g)
@@ -436,6 +458,7 @@ def build_data():
         "recipes": rec.all,
     }
     OUT.mkdir(parents=True, exist_ok=True)
+    data["drawn"] = draw_icons(g)
     (OUT / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
     print(f"{len(data['items'])} items, {len(data['tags'])} tags, {(OUT / 'data.json').stat().st_size // 1024} KB")
     return data

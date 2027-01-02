@@ -67,7 +67,7 @@ td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .make { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .grid { display: grid; gap: 3px; flex: none; }
 .slot { position: relative; width: 48px; height: 48px; background: var(--page); display: grid; place-items: center; text-decoration: none; flex: none; }
-.slot img { width: 36px; height: 36px; }
+.slot img { width: 40px; height: 40px; }
 a.slot:hover { outline: 3px solid var(--ink); }
 .slot b { position: absolute; right: 2px; bottom: 0; font-size: .85rem; line-height: 1.2; background: var(--page); padding: 0 2px; }
 .slot i { position: absolute; left: 3px; top: 1px; font: 700 .7rem/1.2 "Hanken Grotesk", sans-serif; }
@@ -81,7 +81,7 @@ a.slot:hover { outline: 3px solid var(--ink); }
 .card .note { margin: 10px 0 0; font-size: .97rem; }
 
 .title { display: flex; align-items: center; gap: 18px; margin-bottom: 1rem; } .title h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.title img { width: 84px; height: 84px; background: var(--slot); padding: 10px; flex: none; }
+.title img { width: 84px; height: 84px; background: var(--slot); padding: 8px; flex: none; }
 .chips { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0 18px; max-width: none; }
 .chips li { margin: 0; }
 .chips a, .chips span { display: flex; gap: 10px; align-items: center; padding: 6px 0; min-height: 44px; text-decoration: none; line-height: 1.25; }
@@ -106,4 +106,4 @@ footer p { max-width: 60rem; } footer p:last-child { margin: 0; }
   .side nav { padding-bottom: 18px; } .side a { padding: 9px 10px; }
   main { padding-top: 24px; }
 }
-@media (max-width: 420px) { .title { gap: 14px; } .title h1 { font-size: 1.5rem; } .title img { width: 68px; height: 68px; } .slot { width: 42px; height: 42px; } .slot img { width: 32px; height: 32px; } .card { padding-inline: 12px; } }
+@media (max-width: 420px) { .title { gap: 14px; } .title h1 { font-size: 1.5rem; } .title img { width: 68px; height: 68px; } .slot { width: 42px; height: 42px; } .slot img { width: 36px; height: 36px; } .card { padding-inline: 12px; } }

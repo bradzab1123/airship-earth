@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const main = $("main"), page = document.body.dataset.page;
-let D;
+let D, drawn;
 
 const MODS = { minecraft: "Minecraft", create: "Create", aeronautics: "Create Aeronautics", simulated: "Create Simulated", offroad: "Create Offroad", aerowarptics: "Create: AeroWarptics", aeroclaims: "Create Aeronautics: Claims" };
 // Type: [name, the item that does it, how it works]
@@ -49,7 +49,9 @@ const nameOf = s => {
 };
 const has = id => Object.hasOwn(D.items, id);
 const linkTo = s => "item.html#" + (s.startsWith("#") ? "tag/" + s.slice(1) : s.startsWith("~") ? (b => has(b) ? b : "")(s.split(" ").pop().replace(/^~/, "").replace(/^c:/, "") + "_bucket") : s.split("|")[0]);
-const img = (s, size = "") => `<img src="${Icons(s.startsWith("~") ? bare(s) : options(s)[0])}" alt=""${size}>`;
+// The game's own icon. Fluids, and items without one, get a drawing from icons.js.
+const icon = id => id.startsWith("~") || drawn.has(id) ? Icons(id) : `icons/${(id.includes(":") ? id : "minecraft:" + id).replace(":", "/")}.webp`;
+const img = (s, size = "") => `<img src="${icon(s.startsWith("~") ? bare(s) : options(s)[0])}" alt="" loading="lazy"${size}>`;
 const slotsOf = r => [...(r.in || []), ...(r.steps || []).flatMap(s => s.slice(1))].filter(Boolean);
 let makes, uses;
 function index() {
@@ -121,7 +123,7 @@ function showItem(id = decodeURIComponent(location.hash.slice(1))) {
   const WORD = { 0: "weightless", .25: "very light", .5: "light", 1: "normal", 2: "heavy", 4: "very heavy" };
   const SOURCES = { mine: "Breaking", mob: "Dropped by", chest: "Chest loot", brush: "Brushing", play: "Other ways", shear: "Shearing" };
 
-  main.innerHTML = `<div class="title"><img src="${Icons(id)}" alt=""><h1>${esc(name)}</h1></div>
+  main.innerHTML = `<div class="title"><img src="${icon(id)}" alt=""><h1>${esc(name)}</h1></div>
     ${D.notes[id] ? `<p class="lead">${esc(D.notes[id])}</p>` : ""}
     <div class="scroll"><table class="facts"><tbody><tr><th scope="row">From</th><td>${MODS[mod] || mod}</td></tr><tr><th scope="row">Game ID</th><td><code>${esc(id.includes(":") ? id : "minecraft:" + id)}</code></td></tr>
     ${weight != null ? `<tr><th scope="row">Weight on a ship</th><td>${weight} (${WORD[weight]})</td></tr>` : ""}${fragile ? `<tr><th scope="row">Fragile</th><td>Breaks when a ship hits something</td></tr>` : ""}</tbody></table></div>
@@ -181,7 +183,7 @@ function showMethods() {
   }
   const [name, machine, how] = METHODS[t], all = D.recipes.filter(r => r.t === t);
   document.title = `${name} - Airship Earth Wiki`;
-  box.innerHTML = `<p><a href="#">All machines</a></p><div class="title"><img src="${Icons(machine)}" alt=""><h1>${name}</h1></div><p class="lead">${how}</p><p>Done with: ${textLink(machine)}</p>
+  box.innerHTML = `<p><a href="#">All machines</a></p><div class="title"><img src="${icon(machine)}" alt=""><h1>${name}</h1></div><p class="lead">${how}</p><p>Done with: ${textLink(machine)}</p>
     <div class="tools"><label>Filter <input id="rf" type="search" placeholder="Ingredient or result"></label></div><p id="rn" aria-live="polite"></p><div class="cards" id="rl"></div>`;
   let more;
   const text = new Map(all.map(r => [r, [...(r.out || []).map(o => o[0]), ...slotsOf(r)].map(nameOf).join(" ").toLowerCase()]));
@@ -235,7 +237,7 @@ function search() {
 
 if (matchMedia("(max-width: 820px)").matches) $(".side").open = false;
 fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
-  D = d; Icons.colours = D.colours; index(); search();
+  D = d; drawn = new Set(D.drawn); Icons.colours = D.colours; index(); search();
   const byId = new Map(D.recipes.map(r => [r.i, r]));
   for (const e of document.querySelectorAll("[data-recipe]")) e.innerHTML = card(byId.get(e.dataset.recipe));
   const view = { item: showItem, recipes: showMethods }[page];

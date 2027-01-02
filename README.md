@@ -158,6 +158,6 @@ The Mk I can already reach anywhere on Earth. Higher tiers charge and cool down 
 
 ## Licence and credits
 
-The code here is [MIT](LICENSE). The warp recipes are adapted from [Create: AeroWarptics](https://www.curseforge.com/minecraft/mc-mods/create-aerowarptics) by IceConchy under CC BY-NC-SA 4.0. The code that lets voice chat share the game's port comes from [voicechat-aeronautics-fix](https://github.com/AlphaSuckss/voicechat-aeronautics-fix) by AlphaSucks (MIT). Other mods are downloaded from CurseForge and Modrinth and belong to their authors. The server runs on [itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server).
+The code here is [MIT](LICENSE). The warp recipes are adapted from [Create: AeroWarptics](https://www.curseforge.com/minecraft/mc-mods/create-aerowarptics) by IceConchy under CC BY-NC-SA 4.0. The code that lets voice chat share the game's port comes from [voicechat-aeronautics-fix](https://github.com/AlphaSuckss/voicechat-aeronautics-fix) by AlphaSucks (MIT). Other mods are downloaded from CurseForge and Modrinth and belong to their authors. The item icons in `site/wiki/icons` are pictures of Minecraft's and the mods' own art. They belong to Mojang and the mods' authors and aren't covered by the MIT licence. The server runs on [itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server).
 
 Not affiliated with Mojang, Microsoft, or the authors of the mods.

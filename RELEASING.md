@@ -50,9 +50,11 @@ npx wrangler deploy --name airship-earth --assets ./site --compatibility-date 20
 
 The wiki in `site/wiki` is generated, so don't edit it there. The guides are in `wiki/guides` and the short item notes in `wiki/notes.json`.
 
-- `python wiki/build.py` reads the recipes from the pack installed in the CurseForge app. Run it after changing mods or recipes.
+- `python wiki/build.py` reads the recipes from the pack installed in the CurseForge app. Run it after changing mods or recipes. It also draws the item icons, which takes about half a minute and needs `pip install pillow numpy`.
 - `python wiki/build.py --pages` rebuilds only the guides, and doesn't need the pack.
 
 It stops if a guide names an item or recipe that doesn't exist. Commit `site/wiki` with the change.
+
+The icons are the mod authors' art. If one of them asks for it to be taken down, add the mod to `DRAWN` in `wiki/build.py` and run it again. Its items then get our own simple drawings.
 
 The site says the server is open and links to the pack's CurseForge page, so publish it once the pack is approved and the server is open.

@@ -1,5 +1,5 @@
 /* Draws an icon for every item: a shape and a pattern from its name, and for blocks the average colour that build.py measured.
-   These are our own drawings. The textures of Minecraft, Create and Create Aeronautics may not be copied. */
+   These are our own drawings, for fluids and for any item that has no picture in icons/. */
 const Icons = (() => {
   // First match wins, so longer names come first.
   const COLOURS = [
