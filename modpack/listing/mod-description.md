@@ -11,6 +11,8 @@ This mod connects **Earth Platform** (a 1:1 scale Earth) with **Create: AeroWarp
 - `/warpcourse <place or lat lon>` sets your Rift Drive's course. It looks up the ground height, so you arrive above it.
 - `/warpcourse find <name>` searches towns, mountains and landmarks.
 - **Satellite map** (1.7.0): press **J** to see where you are on real satellite pictures. Drag, zoom or search, drop a pin, then scout there or set your ship's course with one click. Players need the mod themselves for the map. The pictures are downloaded from EOX (the whole world, about 10 m per pixel) and the USGS (the United States, much sharper) as you look around.
+- **Names and landmarks on the map** (1.8.0): countries, towns, mountains and rivers are named, and zooming in marks landmarks you can click. If the search box doesn't know a place, choose **Search everywhere**. The **Names** button turns names and landmarks off.
+- While the map is open, your computer contacts these services directly: EOX and the USGS for the pictures, EOX for the names, Wikipedia for landmarks near the spot you're viewing, and Wikipedia and Photon for what you type when you choose **Search everywhere**.
 - `/whereami` (1.7.0) shows your real coordinates, the nearest town and a link to that spot in Google's satellite view.
 - **Signs work too.** Write a place on a sign aboard your ship, then sneak + right-click it.
 
@@ -64,4 +66,4 @@ This mod changes some AeroWarptics recipes so a Rift Drive can be built before r
 
 ## Licence and credits
 
-The code is MIT. The recipes are adapted from Create: AeroWarptics by IceConchy and are shared under CC BY-NC-SA 4.0. The code that shares the UDP port comes from [voicechat-aeronautics-fix](https://github.com/AlphaSuckss/voicechat-aeronautics-fix) by AlphaSucks (MIT). Satellite pictures: [EOxCloudless](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), CC BY 4.0, and USDA, USGS The National Map: Orthoimagery. This is an unofficial add-on, not affiliated with the authors of those mods.
+The code is MIT. The recipes are adapted from Create: AeroWarptics by IceConchy and are shared under CC BY-NC-SA 4.0. The code that shares the UDP port comes from [voicechat-aeronautics-fix](https://github.com/AlphaSuckss/voicechat-aeronautics-fix) by AlphaSucks (MIT). Satellite pictures: [EOxCloudless](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), CC BY 4.0, and USDA, USGS The National Map: Orthoimagery. Names on the map: data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, rendering © [EOX](https://maps.eox.at/#data) and [MapServer](https://github.com/mapserver/basemaps). Landmarks: [Wikipedia](https://en.wikipedia.org), CC BY-SA 4.0. Wider search: Wikipedia and [Photon](https://photon.komoot.io). This is an unofficial add-on, not affiliated with the authors of those mods.

@@ -11,6 +11,7 @@
 - `/homestead set` protects the land around the home at once.
 - Servers running Earth Warp Bridge 1.6.0: `/homestead move` changes where `/home` takes you, and `/homestead reset` lets you choose a new home without an operator.
 - Players with Earth Warp Bridge 1.7.0: press **J** for a satellite map of where you are. Search, drop a pin, then scout there or set your ship's course. On servers running it, `/whereami` shows your real coordinates.
+- Players with Earth Warp Bridge 1.8.0: the map shows names, marks landmarks when you zoom in, and can search everywhere, not only the places Earth Platform knows.
 - On the public server, new players fly around unharmed until they set a home. Then they play in survival.
 - Land and claimed ships lose their protection after 14 days without anyone from the home or town playing.
 - On servers, the spot where everyone arrives can't be claimed or damaged.

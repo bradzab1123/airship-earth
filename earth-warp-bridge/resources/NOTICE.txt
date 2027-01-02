@@ -14,6 +14,13 @@ EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified
 Copernicus Sentinel data 2016 & 2017), licensed CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/).
 USDA, USGS The National Map: Orthoimagery.
+Names on the map: data (c) OpenStreetMap contributors
+(https://www.openstreetmap.org/copyright), rendering (c) EOX (https://eox.at) and
+MapServer (https://github.com/mapserver/basemaps), from https://maps.eox.at/#data.
+
+Landmarks come from Wikipedia (https://en.wikipedia.org), licensed CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/). "Search everywhere" asks
+Wikipedia and Photon (https://photon.komoot.io), which uses OpenStreetMap data.
 
 The code that lets Simple Voice Chat share the game's UDP port with Sable
 (earthwarpbridge/voice and mixin/ServerConnectionListenerAccessor) comes from

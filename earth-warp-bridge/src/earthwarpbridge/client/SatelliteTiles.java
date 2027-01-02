@@ -40,23 +40,24 @@ import java.util.stream.Stream;
 /**
  * Satellite pictures for the map, in standard web map tiles.
  * Sentinel-2 covers the world down to level 14. In the United States, USGS air photos go two levels closer.
+ * The same class loads the name layer, see-through pictures that go on top.
  * Everything but the downloads runs on the render thread.
  */
 final class SatelliteTiles implements AutoCloseable {
     static final int SIZE = 256;
     static final int WORLD_MAX = 14;
     static final int US_MAX = 16;
+    static final int NAMES_MAX = 14;
     private static final int US_FROM = 13;
     private static final int KEEP = 320;
-    private static final int DOWNLOADS = 8;
     private static final int READS = 32;
     private static final long TIMEOUT_MS = 6_000L;
     private static final long RETRY_MS = 3_000L;
     /** A download is given up once its picture has been off screen this long, so new ones never queue behind it. */
     private static final long UNSEEN_MS = 250L;
-    private static final long DISK_LIMIT = 256L * 1024 * 1024;
     private static final String WORLD_URL = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/%d/%d/%d.jpg";
     private static final String US_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/%d/%d/%d";
+    private static final String NAMES_URL = "https://tiles.maps.eox.at/wmts/1.0.0/overlay_bright_3857/default/g/%d/%d/%d.png";
     /** South, west, north, east: mainland, Alaska, Hawaii, Puerto Rico. */
     private static final double[][] US = {
             {24.3, -125.0, 49.5, -66.8}, {51.0, -170.0, 71.5, -129.9}, {18.8, -160.4, 22.4, -154.7}, {17.6, -67.4, 18.6, -64.5}};
@@ -90,12 +91,15 @@ final class SatelliteTiles implements AutoCloseable {
     private record Tile(ResourceLocation id, DynamicTexture texture) {
     }
 
-    private final Path cache = Minecraft.getInstance().gameDirectory.toPath().resolve("earthwarpbridge-map");
+    private final boolean names;
+    private final int downloads;
+    private final long diskLimit;
+    private final Path cache;
     private final HttpClient http = HttpClient.newBuilder()
             // Separate connections, so one that stalls doesn't hold up the others
             .version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofMillis(TIMEOUT_MS)).build();
     private final ExecutorService reader = pool(2);
-    private final ExecutorService downloader = pool(DOWNLOADS);
+    private final ExecutorService downloader;
     private final Map<Key, Tile> ready = new LinkedHashMap<>(64, 0.75f, true);
     private final Map<Key, Job> reading = new HashMap<>();
     private final Map<Key, Job> downloading = new HashMap<>();
@@ -105,6 +109,14 @@ final class SatelliteTiles implements AutoCloseable {
     private final ConcurrentLinkedQueue<Loaded> arrived = new ConcurrentLinkedQueue<>();
     private volatile boolean closed;
     private int failuresInARow;
+
+    SatelliteTiles(boolean names) {
+        this.names = names;
+        downloads = names ? 4 : 8;
+        diskLimit = (names ? 64L : 256L) * 1024 * 1024;
+        cache = Minecraft.getInstance().gameDirectory.toPath().resolve(names ? "earthwarpbridge-map-names" : "earthwarpbridge-map");
+        downloader = pool(downloads);
+    }
 
     private static ExecutorService pool(int threads) {
         return Executors.newFixedThreadPool(threads, r -> {
@@ -171,7 +183,7 @@ final class SatelliteTiles implements AutoCloseable {
             GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
             GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath(EarthWarpBridge.MODID,
-                    "map/" + key.z + "_" + key.x + "_" + key.y);
+                    (names ? "map_names/" : "map/") + key.z + "_" + key.x + "_" + key.y);
             Minecraft.getInstance().getTextureManager().register(id, texture);
             ready.put(key, new Tile(id, texture));
         }
@@ -204,7 +216,7 @@ final class SatelliteTiles implements AutoCloseable {
                 reading.put(key, job);
                 reader.execute(() -> deliver(job, false));
             }
-        } else if (downloading.size() < DOWNLOADS) {
+        } else if (downloading.size() < downloads) {
             downloading.put(key, job);
             job.task = downloader.submit(() -> deliver(job, true));
         }
@@ -234,17 +246,19 @@ final class SatelliteTiles implements AutoCloseable {
         double lon = (k.x + 0.5) / n * 360 - 180;
         double lat = Math.toDegrees(Math.atan(Math.sinh(Math.PI * (1 - 2 * (k.y + 0.5) / n))));
         NativeImage image = null;
-        if (k.z >= US_FROM && inUs(lat, lon)) {
+        if (names) {
+            image = download ? download("names", NAMES_URL, k) : saved("names", k);
+        } else if (k.z >= US_FROM && inUs(lat, lon)) {
             image = download ? download("us", US_URL, k) : saved("us", k);
         }
-        if (image == null && k.z <= WORLD_MAX) {
+        if (!names && image == null && k.z <= WORLD_MAX) {
             image = download ? download("world", WORLD_URL, k) : saved("world", k);
         }
         return new Loaded(job, image != null ? Outcome.PICTURE : download ? Outcome.NOTHING_THERE : Outcome.NOT_SAVED, image);
     }
 
     private Path file(String source, Key k) {
-        return cache.resolve(source).resolve(k.z + "_" + k.x + "_" + k.y + ".jpg");
+        return cache.resolve(source).resolve(k.z + "_" + k.x + "_" + k.y + (names ? ".png" : ".jpg"));
     }
 
     private NativeImage saved(String source, Key k) throws IOException {
@@ -301,10 +315,13 @@ final class SatelliteTiles implements AutoCloseable {
     }
 
     /** USGS fills everything past the border with pure black, so a picture with much of it isn't used. */
-    private static NativeImage convert(BufferedImage image) {
+    private NativeImage convert(BufferedImage image) {
         int w = image.getWidth();
         int h = image.getHeight();
         int[] rgb = image.getRGB(0, 0, w, h, null, 0, w);
+        if (names) {
+            return seeThrough(rgb, w, h);
+        }
         int black = 0;
         for (int p : rgb) {
             if ((p & 0xFFFFFF) == 0) {
@@ -318,6 +335,23 @@ final class SatelliteTiles implements AutoCloseable {
         for (int i = 0; i < rgb.length; i++) {
             int p = rgb[i];
             out.setPixelRGBA(i % w, i / w, 0xFF000000 | (p & 0xFF) << 16 | p & 0xFF00 | p >> 16 & 0xFF);
+        }
+        return out;
+    }
+
+    private static NativeImage seeThrough(int[] argb, int w, int h) {
+        boolean blank = true;
+        for (int p : argb) {
+            blank &= p >>> 24 == 0;
+        }
+        if (blank) {
+            // Most of the world has no names on it, so don't spend memory there
+            return new NativeImage(1, 1, true);
+        }
+        NativeImage out = new NativeImage(w, h, false);
+        for (int i = 0; i < argb.length; i++) {
+            int p = argb[i];
+            out.setPixelRGBA(i % w, i / w, p & 0xFF00FF00 | (p & 0xFF) << 16 | p >> 16 & 0xFF);
         }
         return out;
     }
@@ -344,7 +378,7 @@ final class SatelliteTiles implements AutoCloseable {
         drain();
     }
 
-    /** Keeps the saved pictures under DISK_LIMIT by deleting the ones not looked at for longest. */
+    /** Keeps the saved pictures under diskLimit by deleting the ones not looked at for longest. */
     private void trim() {
         if (!Files.isDirectory(cache)) {
             return;
@@ -359,7 +393,7 @@ final class SatelliteTiles implements AutoCloseable {
             long total = files.stream().mapToLong(Saved::size).sum();
             files.sort(Comparator.comparingLong(Saved::used));
             for (Saved f : files) {
-                if (total <= DISK_LIMIT) {
+                if (total <= diskLimit) {
                     break;
                 }
                 Files.deleteIfExists(f.path);

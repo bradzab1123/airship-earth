@@ -98,7 +98,7 @@ Friends need the same pack version as the server.
 | `/guide`, `/guide off` | Show the step-by-step guide for new players again, or turn it off |
 | `/homestead credits` | Show who made the map data |
 | `/home` | Return home (5 second wait, 15 minute cooldown) |
-| **J** | Open the satellite map: search, drop a pin, then scout there or set your ship's course |
+| **J** | Open the satellite map: see names and landmarks, search, drop a pin, then scout there or set your ship's course |
 | `/whereami` | Show your real coordinates, the nearest town and a Google satellite link |
 | `/warpcourse <place or lat lon>` | Set your airship's Rift Drive course |
 | `/warpcourse find <name>` | Search for a destination |

@@ -14,6 +14,7 @@ import earthwarpbridge.client.SatelliteTiles.Key;
 import io.earthplatform.minecraft.cubic.play.EarthPlaces;
 import io.earthplatform.minecraft.cubic.play.EarthTowns;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -26,15 +27,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 /**
- * A satellite map to drag, zoom and search. Dropping a pin offers the trips the player can already make:
+ * A satellite map to drag, zoom and search, with names and landmarks on it. Dropping a pin offers the trips the player can already make:
  * the buttons run /homestead scout and /warpcourse, so the server decides what is allowed.
  */
 final class EarthMapScreen extends Screen {
@@ -49,6 +54,14 @@ final class EarthMapScreen extends Screen {
     private static final int PANEL = 0xE0181410;
     private static final int TEXT = 0xFFF4E9D2;
     private static final int DIM = 0xFFB9AB8E;
+    /** The name layer stops at level 14, so past here its letters would be huge. Landmarks take over. */
+    private static final double NAMES_UNTIL = 15.5;
+    private static final double LANDMARKS_FROM = 12;
+    private static final int LANDMARKS_SHOWN = 60;
+    private static final int LANDMARKS_KEPT = 4000;
+    private static final String NAME_CREDIT = "Names \u00A9 OpenStreetMap contributors, EOX, MapServer | Landmarks: Wikipedia";
+    /** Kept while the game runs, so the map opens the way it was left. */
+    private static boolean showNames = true;
 
     private record Spot(String label, double lat, double lon) {
     }
@@ -57,8 +70,29 @@ final class EarthMapScreen extends Screen {
     private record Flight(double x0, double y0, double z0, double dx, double y1, double z1, double rise, long start, long ms) {
     }
 
+    /** A landmark as drawn this frame. The width is 0 when there was no room for its name. */
+    private record Drawn(PlaceLookup.Place place, double x, double y, int nameWidth) {
+        boolean at(double mx, double my) {
+            return Math.abs(mx - x) <= 4 && Math.abs(my - y) <= 4
+                    || nameWidth > 0 && mx >= x && mx <= x + 6 + nameWidth && Math.abs(my - y) <= 5;
+        }
+    }
+
+    /** Somewhere landmarks were already looked up. They need looking up again this far away. */
+    private record Asked(double lat, double lon, double km) {
+    }
+
     private final Supplier<Here> where;
     private SatelliteTiles tiles;
+    private SatelliteTiles names;
+    private List<PlaceLookup.Place> landmarks = List.of();
+    private final List<Asked> asked = new ArrayList<>();
+    private List<Drawn> drawn = List.of();
+    private boolean askingLandmarks;
+    private long nextAsk;
+    private double restX;
+    private double restY;
+    private long restSince;
     /** The middle of the view, as a fraction of the whole map from its top left corner. */
     private double cx;
     private double cy;
@@ -84,6 +118,10 @@ final class EarthMapScreen extends Screen {
     private EditBox search;
     private List<Spot> results = List.of();
     private String typed = "";
+    /** The last row under the search box, which looks beyond Earth Platform's own places. Null when there is none. */
+    private String more;
+    private boolean searchingEverywhere;
+    private boolean fromEverywhere;
     private final List<Button> pinButtons = new ArrayList<>();
 
     EarthMapScreen(Supplier<Here> where) {
@@ -99,7 +137,8 @@ final class EarthMapScreen extends Screen {
     @Override
     protected void init() {
         if (tiles == null) {
-            tiles = new SatelliteTiles();
+            tiles = new SatelliteTiles(false);
+            names = new SatelliteTiles(true);
         }
         int w = Math.min(200, width - 190);
         search = new EditBox(font, 6, 5, w, 16, Component.literal("Search"));
@@ -112,6 +151,10 @@ final class EarthMapScreen extends Screen {
                 .bounds(width - 172, 4, 80, 18).tooltip(Tooltip.create(Component.literal("Fly back to where you are"))).build());
         addRenderableWidget(Button.builder(Component.literal("Surprise me"), b -> surprise())
                 .bounds(width - 88, 4, 82, 18).tooltip(Tooltip.create(Component.literal("Fly the map to a famous place"))).build());
+        addRenderableWidget(Button.builder(namesLabel(), b -> {
+            showNames = !showNames;
+            b.setMessage(namesLabel());
+        }).bounds(width - 76, TOP + 5, 70, 18).tooltip(Tooltip.create(Component.literal("Show names and landmarks. Landmarks appear when you zoom in"))).build());
 
         pinButtons.clear();
         int y = height - 23;
@@ -123,6 +166,10 @@ final class EarthMapScreen extends Screen {
         pinButton("Google Maps", "See it in your browser, usually sharper", x + (bw + 4) * 3, y, bw,
                 () -> ConfirmLinkScreen.confirmLinkNow(this, EarthWarpBridge.satelliteUrl(pin.lat, pin.lon)));
         showPinButtons();
+    }
+
+    private static Component namesLabel() {
+        return Component.literal(showNames ? "Names: on" : "Names: off");
     }
 
     private void pinButton(String label, String tip, int x, int y, int w, Runnable action) {
@@ -196,8 +243,17 @@ final class EarthMapScreen extends Screen {
     }
 
     private boolean overResults(double x, double y) {
-        return !results.isEmpty() && x >= search.getX() && x < search.getX() + search.getWidth()
-                && y >= TOP - 2 && y < TOP - 2 + results.size() * ROW;
+        return rows() > 0 && x >= search.getX() && x < search.getX() + search.getWidth()
+                && y >= TOP - 2 && y < TOP - 2 + rows() * ROW;
+    }
+
+    private int rows() {
+        return results.size() + (more == null ? 0 : 1);
+    }
+
+    private void closeResults() {
+        results = List.of();
+        more = null;
     }
 
     // --- Moving around --------------------------------------------------------------------------------------------
@@ -301,7 +357,20 @@ final class EarthMapScreen extends Screen {
         tiles.update();
         g.fill(0, 0, width, height, 0xFF0A1426);
         g.flush();
-        drawTiles(g);
+        drawTiles(tiles, Mth.clamp((int) Math.round(zoom), 0, SatelliteTiles.maxLevel(lat(cy), lon(cx))), g);
+        if (showNames) {
+            names.update();
+            if (zoom < NAMES_UNTIL) {
+                // On very sharp screens, one level wider keeps the letters readable
+                int wider = minecraft.getWindow().getGuiScale() >= 6 ? 1 : 0;
+                drawTiles(names, Mth.clamp((int) Math.round(zoom) - wider, 0, SatelliteTiles.NAMES_MAX), g);
+            }
+        }
+        askForLandmarks();
+        drawLandmarks(g, mouseX, mouseY);
+        // Text sits slightly in front, so without this the landmarks' names show through the panels and buttons
+        g.flush();
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         drawMarkers(g);
 
         g.fill(0, 0, width, TOP, PANEL);
@@ -310,7 +379,7 @@ final class EarthMapScreen extends Screen {
         g.fill(0, height - bottom, width, height, PANEL);
         g.fill(0, height - bottom - 1, width, height - bottom, BRASS);
         if (pin == null) {
-            String hint = "Click the map to drop a pin";
+            String hint = showNames && zoom < LANDMARKS_FROM ? "Zoom in for landmarks" : "Click the map to drop a pin";
             if (font.width(hint) + font.width(credit()) + 24 < width) {
                 g.drawString(font, hint, 6, height - 11, DIM);
             }
@@ -324,12 +393,26 @@ final class EarthMapScreen extends Screen {
             if (font.width(at) < pinButtons.get(0).getX() - 12) {
                 g.drawString(font, at, 6, height - 18, DIM);
             }
-            g.fill(width - 8 - font.width(credit()), height - BAR - 13, width, height - BAR - 1, 0xA0181410);
-            g.drawString(font, credit(), width - 5 - font.width(credit()), height - BAR - 11, DIM);
         }
-        // In a small window the credit reaches the scale bar, so lift the bar above it.
-        boolean crowded = pin != null && font.width(credit()) + 120 > width;
-        drawScaleBar(g, height - bottom - (crowded ? 22 : 8));
+        // Credits that don't fit in the bottom bar go above it. In a small window they reach the scale bar, so lift that.
+        int lift = 0;
+        List<String> above = new ArrayList<>();
+        if (pin != null) {
+            above.add(credit());
+        }
+        if (showNames) {
+            above.add(NAME_CREDIT);
+        }
+        for (int i = 0; i < above.size(); i++) {
+            int w = font.width(above.get(i));
+            int y = height - bottom - 13 - 12 * i;
+            g.fill(width - 8 - w, y, width, y + 12, 0xA0181410);
+            g.drawString(font, above.get(i), width - 5 - w, y + 2, DIM);
+            if (w + 120 > width) {
+                lift = 2 + 12 * (i + 1);
+            }
+        }
+        drawScaleBar(g, height - bottom - 8 - lift);
     }
 
     private static String credit() {
@@ -339,27 +422,32 @@ final class EarthMapScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
-        if (!results.isEmpty()) {
+        if (rows() > 0) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 300);
             int x = search.getX();
             int y = TOP - 2;
             int w = search.getWidth();
-            g.fill(x - 1, y - 1, x + w + 1, y + results.size() * ROW + 1, BRASS);
-            for (int i = 0; i < results.size(); i++) {
+            g.fill(x - 1, y - 1, x + w + 1, y + rows() * ROW + 1, BRASS);
+            for (int i = 0; i < rows(); i++) {
                 int ry = y + i * ROW;
                 boolean over = mouseX >= x && mouseX < x + w && mouseY >= ry && mouseY < ry + ROW;
                 g.fill(x, ry, x + w, ry + ROW, over ? 0xFF4A3B22 : 0xFF181410);
-                g.drawString(font, font.plainSubstrByWidth(results.get(i).label, w - 8), x + 4, ry + 3, TEXT);
+                boolean last = i == results.size();
+                g.drawString(font, font.plainSubstrByWidth(last ? more : results.get(i).label, w - 8), x + 4, ry + 3, last ? BRASS : TEXT);
             }
             g.pose().popPose();
         } else if (tiles.unreachable()) {
             g.drawCenteredString(font, "Can't reach the satellite pictures. Trying again...", width / 2, TOP + 8, 0xFFFFB080);
         }
+        PlaceLookup.Place over = pressed ? null : landmarkAt(mouseX, mouseY);
+        if (over != null && getChildAt(mouseX, mouseY).isEmpty()) {
+            g.renderTooltip(font, font.split(Component.literal(over.label()), 220), mouseX, mouseY);
+        }
     }
 
-    private void drawTiles(GuiGraphics g) {
-        int level = Mth.clamp((int) Math.round(zoom), 0, SatelliteTiles.maxLevel(lat(cy), lon(cx)));
+    private void drawTiles(SatelliteTiles tiles, int level, GuiGraphics g) {
+        boolean letters = tiles == names;
         int n = 1 << level;
         double size = scale() / n;
         int x0 = (int) Math.floor(cx * n - width / 2.0 / size);
@@ -367,7 +455,9 @@ final class EarthMapScreen extends Screen {
         int y0 = Math.max(0, (int) Math.floor(cy * n - height / 2.0 / size));
         int y1 = Math.min(n - 1, (int) Math.floor(cy * n + height / 2.0 / size));
 
-        tiles.want(new Key(0, 0, 0));
+        if (!letters) {
+            tiles.want(new Key(0, 0, 0));
+        }
         List<int[]> order = new ArrayList<>();
         for (int y = y0; y <= y1; y++) {
             for (int x = x0; x <= x1; x++) {
@@ -380,6 +470,8 @@ final class EarthMapScreen extends Screen {
 
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(1, 1, 1, 1);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         Matrix4f pose = g.pose().last().pose();
         for (int[] at : order) {
             Key key = new Key(level, Math.floorMod(at[0], n), at[1]);
@@ -390,12 +482,13 @@ final class EarthMapScreen extends Screen {
             ResourceLocation texture = tiles.get(shown);
             if (texture == null) {
                 // Ask for a wider picture first: one of them covers many of these.
-                if (level >= 3) {
+                if (level >= 3 && !letters) {
                     tiles.want(new Key(level - 3, key.x() >> 3, key.y() >> 3));
                 }
                 tiles.want(key);
             }
-            while (texture == null && shown.z() > 0) {
+            // Letters from much wider pictures would be huge, so names only go one back.
+            while (texture == null && shown.z() > (letters ? Math.max(0, level - 1) : 0)) {
                 shown = shown.parent();
                 texture = tiles.get(shown);
             }
@@ -418,6 +511,102 @@ final class EarthMapScreen extends Screen {
         b.addVertex(pose, x1, y1, 0).setUv(u1, v1);
         b.addVertex(pose, x1, y0, 0).setUv(u1, v0);
         BufferUploader.drawWithShader(b.buildOrThrow());
+    }
+
+    /** Looks up landmarks once the view has come to rest somewhere new. */
+    private void askForLandmarks() {
+        long now = Util.getMillis();
+        if (Math.hypot(cx - restX, cy - restY) * scale() > 1) {
+            restX = cx;
+            restY = cy;
+            restSince = now;
+        }
+        if (!showNames || zoom < LANDMARKS_FROM || askingLandmarks || flight != null || arriving || pressed
+                || now - restSince < 350 || now < nextAsk) {
+            return;
+        }
+        double lat = lat(cy);
+        double lon = lon(cx);
+        for (Asked a : asked) {
+            if (PlaceLookup.roughKm(a.lat, a.lon, lat, lon) < a.km) {
+                return;
+            }
+        }
+        askingLandmarks = true;
+        PlaceLookup.landmarks(lat, lon).whenCompleteAsync((found, problem) -> {
+            askingLandmarks = false;
+            if (problem != null) {
+                EarthWarpBridge.LOGGER.debug("Could not look up landmarks: {}", problem.toString());
+                nextAsk = Util.getMillis() + 10_000L;
+                return;
+            }
+            nextAsk = Util.getMillis() + 1_000L;
+            if (landmarks.size() > LANDMARKS_KEPT) {
+                landmarks = List.of();
+                asked.clear();
+            }
+            asked.add(new Asked(lat, lon, Math.max(0.2, found.reachKm() * 0.3)));
+            Set<PlaceLookup.Place> all = new LinkedHashSet<>(landmarks);
+            all.addAll(found.places());
+            List<PlaceLookup.Place> sorted = new ArrayList<>(all);
+            sorted.sort(Comparator.comparingDouble(PlaceLookup.Place::weight).reversed());
+            landmarks = sorted;
+        }, minecraft);
+    }
+
+    /** A dot for each landmark in view, best known first, with its name where there is room. */
+    private void drawLandmarks(GuiGraphics g, int mouseX, int mouseY) {
+        List<Drawn> out = new ArrayList<>();
+        // Stop above the credits
+        int bottom = height - (pin == null ? 14 + 13 : BAR + 25) - 7;
+        if (showNames && zoom >= LANDMARKS_FROM) {
+            for (PlaceLookup.Place p : landmarks) {
+                double x = toScreenX(mapX(p.lon()));
+                double y = toScreenY(mapY(p.lat()));
+                if (x < 0 || x > width || y < TOP + 6 || y > bottom) {
+                    continue;
+                }
+                int w = font.width(p.name());
+                boolean room = true;
+                boolean covered = false;
+                for (Drawn d : out) {
+                    covered |= x > d.x - 6 && x < d.x + 6 + (d.nameWidth == 0 ? 0 : d.nameWidth + 6) && Math.abs(d.y - y) < 8;
+                    room &= Math.abs(d.y - y) > 10 || x > d.x + 10 + d.nameWidth || x + 10 + w < d.x - 4;
+                }
+                if (covered) {
+                    continue;
+                }
+                out.add(new Drawn(p, x, y, room ? w : 0));
+                if (out.size() >= LANDMARKS_SHOWN) {
+                    break;
+                }
+            }
+        }
+        drawn = out;
+        PlaceLookup.Place over = landmarkAt(mouseX, mouseY);
+        for (Drawn d : out) {
+            int colour = d.place == over ? 0xFFFFFFFF : 0xFFFFD873;
+            g.pose().pushPose();
+            g.pose().translate(d.x, d.y, 0);
+            g.fill(-3, -3, 3, 3, 0xFF2A1A10);
+            g.fill(-2, -2, 2, 2, colour);
+            if (d.nameWidth > 0) {
+                g.fill(4, -6, 8 + d.nameWidth, 6, 0xA0181410);
+                g.drawString(font, d.place.name(), 6, -4, colour);
+            }
+            g.pose().popPose();
+        }
+    }
+
+    private PlaceLookup.Place landmarkAt(double x, double y) {
+        if (overMap(x, y)) {
+            for (Drawn d : drawn) {
+                if (d.at(x, y)) {
+                    return d.place;
+                }
+            }
+        }
+        return null;
     }
 
     private void drawMarkers(GuiGraphics g) {
@@ -495,23 +684,51 @@ final class EarthMapScreen extends Screen {
 
     private void searchFor(String text) {
         typed = text;
+        searchingEverywhere = false;
+        fromEverywhere = false;
         String q = text.trim();
         if (q.length() < 2) {
-            results = List.of();
+            closeResults();
             return;
         }
+        more = "Search everywhere for \"" + q + "\"";
         CompletableFuture.supplyAsync(() -> EarthWarpBridge.findPlaces(q, 8), Util.backgroundExecutor())
                 .exceptionally(e -> List.of())
                 .thenAcceptAsync(found -> {
-                    if (text.equals(typed)) {
+                    if (text.equals(typed) && !fromEverywhere) {
                         results = found.stream().map(p -> new Spot(p.label(), p.lat(), p.lon())).toList();
                     }
                 }, minecraft);
     }
 
+    /** Only when asked, not on every letter: these are free services that many people share. */
+    private void searchEverywhere() {
+        String text = typed;
+        if (searchingEverywhere || fromEverywhere || text.trim().length() < 2) {
+            return;
+        }
+        searchingEverywhere = true;
+        more = "Searching everywhere...";
+        PlaceLookup.search(text.trim()).whenCompleteAsync((found, problem) -> {
+            if (!searchingEverywhere || !text.equals(typed)) {
+                return;
+            }
+            searchingEverywhere = false;
+            if (problem != null) {
+                EarthWarpBridge.LOGGER.debug("Could not search everywhere: {}", problem.toString());
+                more = "Can't reach the search. Click to try again";
+                return;
+            }
+            fromEverywhere = true;
+            results = found.stream().filter(p -> Math.abs(p.lat()) <= MAX_LAT)
+                    .map(p -> new Spot(p.label(), p.lat(), p.lon())).toList();
+            more = results.isEmpty() ? "Nothing found" : null;
+        }, minecraft);
+    }
+
     private void pick(Spot s) {
         search.setValue("");
-        results = List.of();
+        closeResults();
         setFocused(null);
         choose(s);
     }
@@ -519,14 +736,21 @@ final class EarthMapScreen extends Screen {
     @Override
     public boolean mouseClicked(double x, double y, int button) {
         if (overResults(x, y)) {
-            pick(results.get(Mth.clamp((int) ((y - (TOP - 2)) / ROW), 0, results.size() - 1)));
+            int row = Mth.clamp((int) ((y - (TOP - 2)) / ROW), 0, rows() - 1);
+            if (row < results.size()) {
+                pick(results.get(row));
+            } else {
+                searchEverywhere();
+            }
             return true;
         }
         if (super.mouseClicked(x, y, button)) {
             return true;
         }
         setFocused(null);
-        results = List.of();
+        closeResults();
+        searchingEverywhere = false;
+        fromEverywhere = false;
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && overMap(x, y)) {
             pressed = true;
             moved = false;
@@ -566,7 +790,10 @@ final class EarthMapScreen extends Screen {
             if (Util.getMillis() - lastDrag > 80) {
                 glideX = glideY = 0;
             }
-            if (!moved) {
+            PlaceLookup.Place landmark = moved ? null : landmarkAt(x, y);
+            if (landmark != null && Math.abs(landmark.lat()) <= MAX_LAT) {
+                setPin(new Spot(landmark.label(), landmark.lat(), landmark.lon()));
+            } else if (!moved) {
                 double lat = lat(cy + (y - height / 2.0) / scale());
                 double lon = lon(cx + (x - width / 2.0) / scale());
                 if (Math.abs(lat) <= MAX_LAT) {
@@ -596,8 +823,11 @@ final class EarthMapScreen extends Screen {
     public boolean keyPressed(int key, int scan, int modifiers) {
         boolean typing = getFocused() == search;
         if (typing && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
-            if (!results.isEmpty()) {
+            // A close match here is quicker than looking everywhere
+            if (!results.isEmpty() && (fromEverywhere || results.get(0).label.toLowerCase(Locale.ROOT).startsWith(typed.trim().toLowerCase(Locale.ROOT)))) {
                 pick(results.get(0));
+            } else {
+                searchEverywhere();
             }
             return true;
         }
@@ -618,7 +848,9 @@ final class EarthMapScreen extends Screen {
         // Also runs when the link question opens on top, and init() then starts a new one.
         if (tiles != null) {
             tiles.close();
+            names.close();
             tiles = null;
+            names = null;
         }
     }
 }
