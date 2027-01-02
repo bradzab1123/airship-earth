@@ -4,9 +4,9 @@ license = "MIT (code); CC-BY-NC-SA-4.0 (recipes)"
 
 [[mods]]
 modId = "earthwarpbridge"
-version = "1.5.0"
+version = "1.6.0"
 displayName = "Earth Warp Bridge"
-description = '''Bridge connecting Earth Platform place names to Create: AeroWarptics Rift Drives, plus balanced /homestead scouting, /home, and survival guards on /earth teleports and survival-friendly warp recipes. Adds /town when Open Parties and Claims is installed. Lets Simple Voice Chat share the game's port with Sable. Needed on the server (or in single player); clients joining a server do not need it.'''
+description = '''Bridge connecting Earth Platform place names to Create: AeroWarptics Rift Drives, plus balanced /homestead scouting, /home, and survival guards on /earth teleports and survival-friendly warp recipes. Adds /town when Open Parties and Claims is installed. Lets Simple Voice Chat share the game's port with Sable. Needed on the server (or in single player); clients joining a server only need it for the satellite map (J).'''
 
 [[mixins]]
 config = "earthwarpbridge.mixins.json"

@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import io.earthplatform.geography.GeoPoint;
 import io.earthplatform.minecraft.cubic.CubeWorld;
 import io.earthplatform.minecraft.cubic.Cubic;
 import io.earthplatform.minecraft.cubic.CubicLevel;
@@ -514,6 +515,12 @@ public class EarthWarpBridge {
                         .requires(src -> src.getEntity() instanceof ServerPlayer)
                         .executes(ctx -> runHome(ctx.getSource()))
         );
+
+        dispatcher.register(
+                Commands.literal("whereami")
+                        .requires(src -> src.getEntity() instanceof ServerPlayer)
+                        .executes(ctx -> runWhereAmI(ctx.getSource()))
+        );
     }
 
     @SubscribeEvent
@@ -614,6 +621,73 @@ public class EarthWarpBridge {
     }
 
     /** A town this player may travel to, or empty after telling them why not. */
+    private static int runWhereAmI(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        EarthGenerator earthGen = getEarthGenerator(source.getServer());
+        if (earthGen == null || !player.level().dimension().equals(Cubic.LEVEL)) {
+            source.sendFailure(Component.literal("You're not on Earth right now.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        GeoPoint here = earthGen.grid().tryGeographic(player.getX(), player.getZ());
+        if (here == null) {
+            source.sendFailure(Component.literal("This spot is off the edge of the map.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        for (Component line : whereLines(here.latitude(), here.longitude())) {
+            source.sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    /** The coordinates copy in the form /homestead scout and /warpcourse accept. Five decimals is about a metre. */
+    static List<Component> whereLines(double lat, double lon) {
+        String coords = String.format(Locale.US, "%.5f, %.5f", lat, lon);
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.literal("You're here: " + nearTown(lat, lon)).withStyle(ChatFormatting.GOLD));
+        lines.add(Component.literal(coords + " ").withStyle(ChatFormatting.AQUA)
+                .append(button("[Copy]", new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, coords), "Copy the coordinates"))
+                .append(" ")
+                .append(button("[Satellite view]", new ClickEvent(ClickEvent.Action.OPEN_URL, satelliteUrl(lat, lon)), "Open Google Maps, centred on you")));
+        return lines;
+    }
+
+    private static Component button(String label, ClickEvent click, String hover) {
+        return Component.literal(label).withStyle(Style.EMPTY
+                .withColor(ChatFormatting.GREEN)
+                .withUnderlined(true)
+                .withClickEvent(click)
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(hover))));
+    }
+
+    public static String satelliteUrl(double lat, double lon) {
+        return String.format(Locale.US,
+                "https://www.google.com/maps/@?api=1&map_action=map&center=%.5f%%2C%.5f&zoom=17&basemap=satellite", lat, lon);
+    }
+
+    /** Names a spot by its nearest town, for example "6.3 km from Grindelwald, Bern, Switzerland". */
+    public static String nearTown(double lat, double lon) {
+        EarthTowns.Town near = EarthTowns.nearest(lat, lon, 500.0);
+        return near == null ? "Far from any town"
+                : String.format(Locale.US, "%.1f km from %s", kmBetween(lat, lon, near.latitude(), near.longitude()), near.label());
+    }
+
+    public record FoundPlace(String label, double lat, double lon) {
+    }
+
+    /** The same matches as /homestead find, for the map's search box. */
+    public static List<FoundPlace> findPlaces(String query, int limit) {
+        return findMatches(query, limit).stream().map(s -> new FoundPlace(s.label(), s.lat(), s.lon())).toList();
+    }
+
+    public static double kmBetween(double lat1, double lon1, double lat2, double lon2) {
+        double a = Math.pow(Math.sin(Math.toRadians(lat2 - lat1) / 2), 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.pow(Math.sin(Math.toRadians(lon2 - lon1) / 2), 2);
+        return 2 * 6371.0 * Math.asin(Math.min(1.0, Math.sqrt(a)));
+    }
+
     private static Optional<ResolvedSpot> townSpot(CommandSourceStack source, ServerPlayer player, String name) {
         Towns.Town town = Towns.reachable(source.getServer(), player.getUUID(), name);
         if (town == null) {

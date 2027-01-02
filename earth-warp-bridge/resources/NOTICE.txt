@@ -9,6 +9,12 @@ shared under that same licence. Changes: rift_lens, rift_plotter and warp_anchor
 were rewritten so they do not need End, Netherite or Relic Armillary materials.
 The other recipes are unchanged.
 
+The satellite map downloads its pictures while you use it. None are included here.
+EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified
+Copernicus Sentinel data 2016 & 2017), licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/).
+USDA, USGS The National Map: Orthoimagery.
+
 The code that lets Simple Voice Chat share the game's UDP port with Sable
 (earthwarpbridge/voice and mixin/ServerConnectionListenerAccessor) comes from
 voicechat-aeronautics-fix by AlphaSucks
