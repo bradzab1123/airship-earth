@@ -77,7 +77,7 @@ Moderators are operators at level 3. They can kick, ban, roll back and enter any
 | See what one player did | `/cl lookup u:<player> t:1d r:50` |
 | Work inside someone's claim | `/oclaims admin-mode`, and again to turn it off |
 | Remove an abusive town name | `/town delete <town>` (its party and claims stay) |
-| Let a player choose a home again | `/homestead reset <player>` |
+| Reset a player's home before their own wait is over | `/homestead reset <player>` |
 
 - Stand close to the damage. Only loaded places can be rolled back.
 - Restoring a chest doesn't remove the items the thief still has.
@@ -97,6 +97,7 @@ Moderators are operators at level 3. They can kick, ban, roll back and enter any
 | Land, towns and ships released after absence | `openpartiesandclaims-server.toml` | 14 days (336 hours, set twice: `partyExpirationTime` and `playerClaimsExpirationTime`) |
 | Largest town | `openpartiesandclaims-server.toml` | 64 members (`maxPartyMembers`, the mod's default) |
 | Free scouting trips before settling | `earthwarpbridge-common.toml` | 10 |
+| Wait between resets of your own home | `earthwarpbridge-common.toml` | 1 hour (`resetCooldownHours`). Needs Earth Warp Bridge 1.6.0 or newer |
 | Players without a home fly unharmed, and can't build, fight or take anything | `earthwarpbridge-common.toml` | `exploreFirst = true` |
 | Players can't hurt each other on a town's land | `earthwarpbridge-common.toml` | `safeTowns = true`. Needs Earth Warp Bridge 1.5.0 or newer |
 | Largest ship | `simulated-server.toml` | 16,000 blocks |

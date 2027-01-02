@@ -101,7 +101,10 @@ public class EarthWarpBridge {
     /** Set when the file could not be read, so a later save can't replace it with an empty one. */
     private static boolean homesteadsUnreadable;
     private static final Map<UUID, Integer> SCOUTS_USED = new ConcurrentHashMap<>();
+    /** When players last reset their own home. */
+    private static final Map<UUID, Long> LAST_RESET_MS = new ConcurrentHashMap<>();
     private static final String SCOUTS_KEY = "scouts.";
+    private static final String RESET_KEY = "reset.";
     private static final String GUIDE_KEY = "guideoff.";
     private static final String ARRIVAL_KEY = "arrival";
     /** Players on their first visit, until they land. */
@@ -111,6 +114,7 @@ public class EarthWarpBridge {
     private static final int TOWN_ARRIVAL_HEIGHT = 64;
     private static final ModConfigSpec CONFIG_SPEC;
     private static final ModConfigSpec.IntValue SCOUT_LIMIT;
+    private static final ModConfigSpec.IntValue RESET_COOLDOWN_HOURS;
     private static final ModConfigSpec.BooleanValue EXPLORE_FIRST;
     private static final ModConfigSpec.BooleanValue SAFE_TOWNS;
 
@@ -120,6 +124,10 @@ public class EarthWarpBridge {
                 "How many times a player may use /homestead scout before they have to settle with /homestead set.",
                 "Scouting is a free teleport anywhere on Earth, so give public servers a limit. 0 is unlimited."
         ).defineInRange("scoutLimit", 0, 0, 10_000);
+        RESET_COOLDOWN_HOURS = config.comment(
+                "How many hours a player has to wait between resets of their own home with /homestead reset.",
+                "A reset gives back their scouting trips, so give public servers a wait. 0 is no wait."
+        ).defineInRange("resetCooldownHours", 0, 0, 10_000);
         EXPLORE_FIRST = config.comment(
                 "On a dedicated server, let players without a home fly around unharmed until they use /homestead set.",
                 "They can't build, fight or take anything until then."
@@ -500,13 +508,20 @@ public class EarthWarpBridge {
                                 .executes(ctx -> runSetHomestead(ctx.getSource(), "Homestead"))
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(ctx -> runSetHomestead(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                        .then(Commands.literal("move")
+                                .executes(ctx -> runMoveHomestead(ctx.getSource(), null))
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(ctx -> runMoveHomestead(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
                         .then(Commands.literal("credits")
                                 .executes(ctx -> runCredits(ctx.getSource())))
                         .then(Commands.literal("status")
                                 .executes(ctx -> runHomesteadStatus(ctx.getSource())))
                         .then(Commands.literal("reset")
-                                .requires(src -> src.hasPermission(2))
+                                .executes(ctx -> runResetOwn(ctx.getSource(), false))
+                                .then(Commands.literal("confirm")
+                                        .executes(ctx -> runResetOwn(ctx.getSource(), true)))
                                 .then(Commands.argument("player", EntityArgument.player())
+                                        .requires(src -> src.hasPermission(2))
                                         .executes(ctx -> runResetHomestead(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
         );
 
@@ -914,39 +929,16 @@ public class EarthWarpBridge {
         }
         if (HOMESTEADS.containsKey(player.getUUID())) {
             source.sendFailure(Component.literal(
-                    "Your homestead is already locked. Ask an operator to run /homestead reset " + player.getGameProfile().getName() + " if you need to move it."
+                    "You already have a home. Move it to where you stand with /homestead move, or start over with /homestead reset."
             ).withStyle(ChatFormatting.RED));
             return 0;
         }
-        if (!player.level().dimension().equals(Cubic.LEVEL)) {
-            source.sendFailure(Component.literal("You must be in the Earth dimension to set your homestead.").withStyle(ChatFormatting.RED));
+        String problem = settleProblem(player);
+        if (problem != null) {
+            source.sendFailure(Component.literal(problem).withStyle(ChatFormatting.RED));
             return 0;
         }
-        if (IN_FLIGHT.contains(player.getUUID()) || PENDING_WARMUPS.containsKey(player.getUUID())) {
-            source.sendFailure(Component.literal("You're about to travel. Settle once you've arrived.").withStyle(ChatFormatting.RED));
-            return 0;
-        }
-        if (TOWNS && Towns.isServerLand(player.server, player.blockPosition())) {
-            source.sendFailure(Component.literal("Everyone arrives here, so nobody can settle here. Go somewhere first with /homestead scout <place>.").withStyle(ChatFormatting.RED));
-            return 0;
-        }
-        if (Explorer.is(player) && !player.onGround() && !player.isInWater()) {
-            source.sendFailure(Component.literal("Land first, then run /homestead set again.").withStyle(ChatFormatting.RED));
-            return 0;
-        }
-        String unsafe = checkSafe(player, true);
-        if (unsafe != null) {
-            source.sendFailure(Component.literal("Cannot set homestead here: " + unsafe).withStyle(ChatFormatting.RED));
-            return 0;
-        }
-        if (TOWNS && !Towns.maySettle(player.server, player.getUUID(), player.blockPosition())) {
-            source.sendFailure(Component.literal("This land is claimed by someone else. Settle outside it, or become a full member of its town first.").withStyle(ChatFormatting.RED));
-            return 0;
-        }
-        String label = rawLabel == null ? "Homestead" : rawLabel.trim().replaceAll("[\\r\\n=:]", " ");
-        if (label.isEmpty()) {
-            label = "Homestead";
-        }
+        String label = cleanLabel(rawLabel);
         BlockPos pos = player.blockPosition();
         Homestead home = new Homestead(pos.getX(), pos.getY(), pos.getZ(), player.getYRot(), player.getXRot(), label, System.currentTimeMillis(), 0L);
         HOMESTEADS.put(player.getUUID(), home);
@@ -955,11 +947,10 @@ public class EarthWarpBridge {
         saveHomesteads();
         boolean explored = Explorer.end(player);
 
-        String finalLabel = label;
         source.sendSuccess(() -> Component.literal(String.format(
                 Locale.US,
                 "Home set: %s (X %d, Y %d, Z %d). You respawn here, and /home brings you back.",
-                finalLabel, pos.getX(), pos.getY(), pos.getZ()
+                label, pos.getX(), pos.getY(), pos.getZ()
         )).withStyle(ChatFormatting.GREEN), false);
         if (TOWNS && Towns.protectHome(player, pos)) {
             source.sendSuccess(() -> Component.literal(
@@ -972,6 +963,86 @@ public class EarthWarpBridge {
         }
         if (explored) {
             source.sendSuccess(() -> Component.literal("Exploring is over: you can build now, and you can get hurt.").withStyle(ChatFormatting.GOLD), false);
+        }
+        return 1;
+    }
+
+    /** Why this player can't make their home where they stand, or null if they can. */
+    private static String settleProblem(ServerPlayer player) {
+        if (!player.level().dimension().equals(Cubic.LEVEL)) {
+            return "Your home has to be on Earth.";
+        }
+        if (IN_FLIGHT.contains(player.getUUID()) || PENDING_WARMUPS.containsKey(player.getUUID())) {
+            return "You're about to travel. Try again once you've arrived.";
+        }
+        // The ship would leave, and /home would drop them where its deck used to be.
+        if (Airship.aboard(player) != null) {
+            return "Your home can't be aboard an airship. Step off onto the ground first.";
+        }
+        if (TOWNS && Towns.isServerLand(player.server, player.blockPosition())) {
+            return "Everyone arrives here, so nobody can settle here. Go somewhere else first.";
+        }
+        if (Explorer.is(player) && !player.onGround() && !player.isInWater()) {
+            return "Land first, then try again.";
+        }
+        String unsafe = checkSafe(player, true);
+        if (unsafe != null) {
+            return "You can't make your home here: " + unsafe;
+        }
+        if (TOWNS && !Towns.maySettle(player.server, player.getUUID(), player.blockPosition())) {
+            return "This land is claimed by someone else. Settle outside it, or become a full member of its town first.";
+        }
+        return null;
+    }
+
+    private static String cleanLabel(String raw) {
+        String label = raw.trim().replaceAll("[\\r\\n=:]", " ");
+        return label.isBlank() ? "Homestead" : label;
+    }
+
+    /** Whether dying brings this player to their home, rather than to a bed they slept in since. */
+    private static boolean respawnsAt(ServerPlayer player, Homestead home) {
+        return Cubic.LEVEL.equals(player.getRespawnDimension()) && new BlockPos(home.x, home.y, home.z).equals(player.getRespawnPosition());
+    }
+
+    /** Moves where /home goes. Land stays as it is, so a house left behind doesn't lose its protection. */
+    private static int runMoveHomestead(CommandSourceStack source, String rawLabel) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        Homestead old = HOMESTEADS.get(player.getUUID());
+        if (old == null) {
+            source.sendFailure(Component.literal("You don't have a home to move yet. Make one with /homestead set [name].").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        String problem = settleProblem(player);
+        if (problem != null) {
+            source.sendFailure(Component.literal(problem).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        String label = rawLabel == null ? old.label : cleanLabel(rawLabel);
+        BlockPos pos = player.blockPosition();
+        // Keeps the time of the last /home, so moving doesn't skip the cooldown.
+        HOMESTEADS.put(player.getUUID(), new Homestead(pos.getX(), pos.getY(), pos.getZ(), player.getYRot(), player.getXRot(), label, old.lockedAtMs, old.lastHomeMs));
+        boolean respawn = respawnsAt(player, old);
+        if (respawn) {
+            player.setRespawnPosition(Cubic.LEVEL, pos, player.getYRot(), true, false);
+        }
+        saveHomesteads();
+        source.sendSuccess(() -> Component.literal(String.format(
+                Locale.US,
+                "Home moved: %s (X %d, Y %d, Z %d). /home brings you here now%s.",
+                label, pos.getX(), pos.getY(), pos.getZ(), respawn ? ", and you respawn here" : ""
+        )).withStyle(ChatFormatting.GREEN), false);
+        if (TOWNS && Towns.protectHome(player, pos)) {
+            source.sendSuccess(() -> Component.literal(
+                    "The land around it is protected, about 48 blocks across. Land you already had stays yours."
+            ).withStyle(ChatFormatting.GREEN), false);
+        } else if (TOWNS && !Towns.isProtected(player.server, pos)) {
+            source.sendSuccess(() -> Component.literal(
+                    "This land isn't protected. In a town, ask its staff to claim it with /town claim. On your own, you may have no land left to claim."
+            ).withStyle(ChatFormatting.GOLD), false);
         }
         return 1;
     }
@@ -998,17 +1069,32 @@ public class EarthWarpBridge {
         return 1;
     }
 
-    private static int runResetHomestead(CommandSourceStack source, ServerPlayer target) {
-        Homestead removed = HOMESTEADS.remove(target.getUUID());
-        PENDING_WARMUPS.remove(target.getUUID());
-        boolean scouted = SCOUTS_USED.remove(target.getUUID()) != null;
+    /** Takes a player's home away and gives back their scouting trips. Returns false if there was nothing to reset. */
+    private static boolean clearHomestead(ServerPlayer player) {
+        UUID id = player.getUUID();
+        Homestead removed = HOMESTEADS.remove(id);
+        PENDING_WARMUPS.remove(id);
+        boolean scouted = SCOUTS_USED.remove(id) != null;
         if (removed == null && !scouted) {
+            return false;
+        }
+        Guide.OFF.remove(id);
+        if (removed != null) {
+            if (respawnsAt(player, removed)) {
+                player.setRespawnPosition(net.minecraft.world.level.Level.OVERWORLD, null, 0.0f, false, false);
+            }
+            if (TOWNS) {
+                Towns.releaseHome(player.server, id, new BlockPos(removed.x, removed.y, removed.z));
+            }
+        }
+        return true;
+    }
+
+    /** An operator resets someone else. No waiting time, and it doesn't use up the player's own reset. */
+    private static int runResetHomestead(CommandSourceStack source, ServerPlayer target) {
+        if (!clearHomestead(target)) {
             source.sendFailure(Component.literal(target.getGameProfile().getName() + " did not have a locked homestead or any scouting trips.").withStyle(ChatFormatting.YELLOW));
             return 0;
-        }
-        Guide.OFF.remove(target.getUUID());
-        if (TOWNS && removed != null) {
-            Towns.releaseHome(source.getServer(), target.getUUID(), new BlockPos(removed.x, removed.y, removed.z));
         }
         saveHomesteads();
         source.sendSuccess(() -> Component.literal(
@@ -1017,6 +1103,58 @@ public class EarthWarpBridge {
         target.sendSystemMessage(Component.literal(
                 "An operator reset your homestead. You can use /homestead scout <place> again."
         ).withStyle(ChatFormatting.YELLOW));
+        return 1;
+    }
+
+    /** A player resets their own home: first the consequences, then /homestead reset confirm. */
+    private static int runResetOwn(CommandSourceStack source, boolean confirmed) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        UUID id = player.getUUID();
+        Homestead home = HOMESTEADS.get(id);
+        if (home == null) {
+            source.sendFailure(Component.literal("You don't have a home to reset.").withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        long waitMs = RESET_COOLDOWN_HOURS.get() * 3_600_000L - (System.currentTimeMillis() - LAST_RESET_MS.getOrDefault(id, 0L));
+        if (waitMs > 0L) {
+            long hours = (waitMs + 3_599_999L) / 3_600_000L;
+            source.sendFailure(Component.literal(
+                    "You reset your home recently. You can do it again in " + (waitMs < 3_600_000L ? formatDuration(waitMs) : hours + " hours")
+                            + ". Until then, /homestead move can change where /home takes you."
+            ).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        // Resetting can make a player unable to be hurt, so it must not be a way out of a fight or a fall.
+        String unsafe = checkSafe(player, true);
+        if (unsafe != null) {
+            source.sendFailure(Component.literal("Cannot reset your home right now: " + unsafe).withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        boolean losesLand = TOWNS && !Towns.inParty(player.server, id);
+        if (!confirmed) {
+            source.sendSuccess(() -> Component.literal("This gives up your home, " + home.label + ", so you can scout and choose a new one.").withStyle(ChatFormatting.GOLD), false);
+            if (losesLand) {
+                source.sendSuccess(() -> Component.literal("The land around it loses its protection at once. Anyone can take what you leave there.").withStyle(ChatFormatting.RED), false);
+            }
+            if (player.server.isDedicatedServer() && exploreFirst()) {
+                source.sendSuccess(() -> Component.literal("You can't build, fight or open anything until you settle again.").withStyle(ChatFormatting.GOLD), false);
+            }
+            source.sendSuccess(() -> Component.literal("Only want /home to go somewhere else? Stand there and use /homestead move.").withStyle(ChatFormatting.GRAY), false);
+            source.sendSuccess(() -> Component.literal("[Reset my home]").withStyle(Style.EMPTY.withColor(ChatFormatting.AQUA)
+                    .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/homestead reset confirm"))
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to put /homestead reset confirm in your chat box"))))
+                    .append(Component.literal(" or type /homestead reset confirm").withStyle(ChatFormatting.GRAY)), false);
+            return 1;
+        }
+        clearHomestead(player);
+        LAST_RESET_MS.put(id, System.currentTimeMillis());
+        saveHomesteads();
+        source.sendSuccess(() -> Component.literal(
+                "Your home is reset. Find a new place with /homestead scout <place>, then use /homestead set [name]."
+        ).withStyle(ChatFormatting.GREEN), false);
         return 1;
     }
 
@@ -1197,6 +1335,7 @@ public class EarthWarpBridge {
     private static void loadHomesteads() {
         HOMESTEADS.clear();
         SCOUTS_USED.clear();
+        LAST_RESET_MS.clear();
         Guide.OFF.clear();
         FIRST_VISIT.clear();
         arrival = null;
@@ -1212,6 +1351,10 @@ public class EarthWarpBridge {
                 try {
                     if (key.startsWith(SCOUTS_KEY)) {
                         SCOUTS_USED.put(UUID.fromString(key.substring(SCOUTS_KEY.length())), Integer.parseInt(props.getProperty(key)));
+                        continue;
+                    }
+                    if (key.startsWith(RESET_KEY)) {
+                        LAST_RESET_MS.put(UUID.fromString(key.substring(RESET_KEY.length())), Long.parseLong(props.getProperty(key)));
                         continue;
                     }
                     if (key.equals(ARRIVAL_KEY)) {
@@ -1263,6 +1406,7 @@ public class EarthWarpBridge {
             );
         }
         SCOUTS_USED.forEach((id, used) -> props.setProperty(SCOUTS_KEY + id, String.valueOf(used)));
+        LAST_RESET_MS.forEach((id, at) -> props.setProperty(RESET_KEY + id, String.valueOf(at)));
         if (arrival != null) {
             props.setProperty(ARRIVAL_KEY, arrival.getX() + "," + arrival.getY() + "," + arrival.getZ());
         }
