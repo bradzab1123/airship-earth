@@ -153,6 +153,7 @@ The Mk I can already reach anywhere on Earth. Higher tiers charge and cool down 
 
 - `python modpack/build.py` makes the pack zip in `modpack/dist/`.
 - `python earth-warp-bridge/build.py` rebuilds the mod. It needs JDK 21 (set `JAVA_HOME_21` to its folder) and an installed copy of the pack in the CurseForge app. Set the `INSTANCE` environment variable to the profile's folder if it isn't named "Airship Earth". The new jar goes in `server-mods/`.
+- `python wiki/build.py` rebuilds the wiki on the website, in `site/wiki`. It also needs the installed pack.
 - [RELEASING.md](RELEASING.md) covers publishing and updating.
 
 ## Licence and credits

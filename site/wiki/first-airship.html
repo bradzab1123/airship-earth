@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first airship - Airship Earth Wiki</title>
+<meta name="description" content="How to build a balloon airship in Create Aeronautics without brass or the Nether: parts, lift, steering, assembly and landing.">
+<link rel="canonical" href="https://airshipearth.com/wiki/first-airship">
+<meta property="og:title" content="Your first airship - Airship Earth Wiki">
+<meta property="og:description" content="How to build a balloon airship in Create Aeronautics without brass or the Nether: parts, lift, steering, assembly and landing.">
+<meta property="og:image" content="https://airshipearth.com/share.png">
+<link rel="icon" href="../icon.png">
+<link rel="preload" href="../fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="wiki.css">
+</head>
+<body data-page="first-airship">
+<a class="skip" href="#main">Skip to the page</a>
+<header>
+  <a class="brand" href="index.html">Airship Earth <span>Wiki</span></a>
+  <form class="find" role="search">
+    <input id="q" type="search" placeholder="Search items and guides" aria-label="Search items and guides" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+    <div id="hits" role="listbox" aria-label="Search results" hidden></div>
+  </form>
+  <a class="out" href="../">Get the pack</a>
+</header>
+<div class="cols">
+  <details class="side" open>
+    <summary>Contents</summary>
+    <nav aria-label="Wiki"><h2>Strategy</h2><ul><li><a href="getting-started.html">Your first day</a></li><li><a href="where-to-settle.html">Where to settle</a></li><li><a href="progression.html">The road to warping</a></li><li><a href="power.html">Power and machines</a></li><li><a href="ore-processing.html">More metal from ore</a></li><li><a href="first-airship.html" aria-current=page>Your first airship</a></li><li><a href="rift-drive.html">Building a Rift Drive</a></li><li><a href="warp-travel.html">Warping well</a></li><li><a href="towns.html">Towns and protection</a></li></ul><h2>Look it up</h2><ul><li><a href="items.html">All items</a></li><li><a href="recipes.html">Recipes by machine</a></li><li><a href="changed-recipes.html">Recipes this pack changes</a></li><li><a href="brewing.html">Potions</a></li><li><a href="commands.html">Commands</a></li></ul></nav>
+  </details>
+  <main id="main">
+<h1>Your first airship</h1>
+<p class="lead">A balloon holds the ship up, propellers push it, and a rudder turns it. You can build one before you have brass.</p>
+<nav class="toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#parts">Parts</a></li><li><a href="#lift">How big a balloon</a></li><li><a href="#build">Build it</a></li><li><a href="#fly">Fly it</a></li><li><a href="#land">Land and take it apart</a></li><li><a href="#protect">Protect it</a></li><li><a href="#better">Better ships</a></li></ol></nav>
+<h2 id="parts">Parts</h2>
+<p>You need a hull of planks and slabs, plus these:</p>
+<div class="embed" data-recipe="simulated:physics_assembler"><p>Physics Assembler: 1 Lever, 2 Andesite Alloy, 1 Andesite Casing</p></div>
+<div class="embed" data-recipe="aeronautics:adjustable_burner"><p>Hot Air Burner: 4 Iron Sheet, 1 Block of Coal, 2 Andesite Alloy, 1 Redstone Dust</p></div>
+<div class="embed" data-recipe="aeronautics:white_envelope"><p>Hot Air Envelope: 2 White Wool, 2 Stick</p></div>
+<div class="embed" data-recipe="aeronautics:andesite_propeller"><p>Andesite Propeller: 1 Propeller, 1 Any wooden slabs, 1 Shaft</p></div>
+<div class="embed" data-recipe="simulated:red_portable_engine"><p>Red Portable Engine: 1 Iron Sheet, 1 Engine Assembly, 1 Blast Furnace</p></div>
+<div class="warn"><p>An <a href="item.html#simulated:engine_assembly">Engine Assembly</a> only works out half the time. Bring at least 4 iron sheets for one engine. What fails comes back as scraps of iron.</p></div>
+<p>For steering you need a <a href="item.html#simulated:steering_wheel">Steering Wheel</a>, a <a href="item.html#simulated:swivel_bearing">Swivel Bearing</a> and a few <a href="item.html#simulated:white_symmetric_sail">symmetric sails</a>. To hold it together, use <a href="item.html#create:super_glue">Super Glue</a> from slimeballs, or <a href="item.html#simulated:honey_glue">Honey Glue</a> from honey. Honey glue is easier, because it covers a whole area with two clicks.</p>
+<h2 id="lift">How big a balloon</h2>
+<p>Each block of hot air inside the balloon lifts 1.5. What the ship weighs is the sum of its blocks:</p>
+<div class="scroll"><table><thead><tr><th scope="col">Block</th><th scope="col">Weight</th></tr></thead><tbody>
+<tr><th scope="row">Envelope, wool, wooden slabs, stairs and fences, glass panes</th><td class="n">0.25</td></tr>
+<tr><th scope="row">Planks, logs, chests, shafts, cogwheels</th><td class="n">0.5</td></tr>
+<tr><th scope="row">Most other blocks and machines</th><td class="n">1</td></tr>
+<tr><th scope="row">Stone, cobblestone</th><td class="n">2</td></tr>
+<tr><th scope="row">Metal blocks, anvils</th><td class="n">4</td></tr>
+</tbody></table></div>
+<p>So an open-bottomed balloon 9 by 9 and 7 high holds 294 blocks of air and lifts about 440. Its own envelope weighs about 70. That leaves 370: a 200-plank hull, its machines, and plenty to spare. It takes about 140 wool.</p>
+<p>One burner fills up to 500 blocks of air. For a bigger balloon, add burners. They share the work.</p>
+<p>Item pages on this wiki show what a block weighs when the game treats it as light or heavy. Using slabs instead of planks halves your deck.</p>
+<h2 id="build">Build it</h2>
+<ol>
+<li><b>Hull.</b> Keep it small, about 5 by 11. Put heavy things low and in the middle, or it will hang at an angle.</li>
+<li><b>Balloon.</b> Make a closed box of envelope, open at the bottom, centred over the hull. Every wall must be airtight. Blocks inside it take up room for air.</li>
+<li><b>Burner.</b> Put it under the opening. It works up to 80 blocks below. It needs a redstone signal: use an <a href="item.html#create:analog_lever">Analog Lever</a>, so that you can set how hard it burns.</li>
+<li><b>Engine and propellers.</b> Put one propeller on each side, or one in the middle at the back. One engine easily carries four propellers at its own speed.</li>
+<li><b>Rudder.</b> Connect the steering wheel to the swivel bearing's cog. Put symmetric sails on the bearing, at the very back.</li>
+<li><b>Glue.</b> Glue everything together, balloon included. Anything that isn't attached stays on the ground.</li>
+<li><b>Assemble.</b> Hold right-click on the <a href="item.html#simulated:physics_assembler">Physics Assembler</a> and pull its lever. On the public server a ship can have up to 16,000 blocks.</li>
+</ol>
+<p>Try it a few blocks up, over flat land or water. A <a href="item.html#simulated:contraption_diagram">Contraption Diagram</a> used on the ship shows every force on it, which is the quickest way to find out why it tips.</p>
+<h2 id="fly">Fly it</h2>
+<ul>
+<li><b>Up and down:</b> change the burner's signal. The air gets thinner as you climb, so the ship rises until lift and weight match, then stays there.</li>
+<li><b>Stop early.</b> There are no brakes. Reverse the propellers with a <a href="item.html#create:gearshift">Gearshift</a> to slow down.</li>
+<li><b>Over mountains,</b> climb well before you arrive. An <a href="item.html#simulated:altitude_sensor">Altitude Sensor</a> gives a redstone signal for height, so it can hold a height for you.</li>
+<li><b>Leaves, ice, pumpkins and melons are fragile.</b> They break when the ship hits something.</li>
+</ul>
+<h2 id="land">Land and take it apart</h2>
+<p>To turn a ship back into normal blocks, it must be close to the ground, slower than 5 blocks a second and within 4 degrees of level. On the public server, only the assembler that made the ship can take it apart, so don't lose it.</p>
+<h2 id="protect">Protect it</h2>
+<p>As soon as you have a precision mechanism, put a <a href="item.html#aeroclaims:claim_block">Claim Block</a> aboard, use it and press Activate. Town land doesn't protect a ship.</p>
+<h2 id="better">Better ships</h2>
+<ul>
+<li><a href="item.html#aeronautics:propeller_bearing">Propeller bearings</a> turn any shape you build with at least two sails. More sails push more for the same stress.</li>
+<li><a href="item.html#aeronautics:gyroscopic_propeller_bearing">Gyroscopic bearings</a> keep themselves upright, for ships that hang from rotors instead of a balloon.</li>
+<li><a href="item.html#aeronautics:levitite">Levitite</a> holds a ship up with no fuel. It needs end stone powder, so it comes after the End.</li>
+<li>A <a href="item.html#aeronautics:steam_vent">Steam Vent</a> fills up to 5,000 blocks of balloon, but needs a boiler aboard.</li>
+</ul>
+
+  </main>
+</div>
+<footer>
+  <p>Recipes are read from the mods in Airship Earth and may differ from other packs. In game, hover over an item in JEI and press R for its recipe or U for its uses.</p>
+  <p>The AeroWarptics recipes are adapted from Create: AeroWarptics by IceConchy, CC BY-NC-SA 4.0. Create, Create Aeronautics and the other mods belong to their authors. The icons here are our own drawings, not the game's. <a href="https://github.com/bradzab1123/airship-earth/tree/main/wiki">Fix a mistake on GitHub</a>.</p>
+  <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+</footer>
+<script src="icons.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

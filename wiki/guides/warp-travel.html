@@ -1,0 +1,49 @@
+<!-- title: Warping well -->
+<!-- description: How to set a course, launch, arrive safely and fix a Rift Drive that won't go, plus anchors, cooling, probes and gates. -->
+<h1>Warping well</h1>
+<p class="lead">Set a course, wait for the charge, then give the drive a pulse of redstone. There is no launch button on the drive itself.</p>
+<!-- toc -->
+<h2 id="launch">Setting off</h2>
+<ol>
+<li>Stand aboard the assembled ship.</li>
+<li><code>/warpcourse Mount Fuji</code> sets the course. Coordinates work too. Or write the place on a [[oak_sign|sign]] aboard and sneak + right-click it.</li>
+<li>Right-click the drive. Every line should be ticked except the last.</li>
+<li>Pull the lever. Stay aboard.</li>
+</ol>
+<p>The course is set above the highest ground near the target, so you arrive in the air. If the drive can't make the warp safely, it refuses before anything moves.</p>
+<p>The first warp to a place nobody has visited can take a few minutes, because the land has to be downloaded and made. The drive holds until it is ready.</p>
+<h2 id="wont-go">When it won't go</h2>
+<p>Right-click the drive and read the list from the top. The first line without a tick is the problem.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Problem</th><th scope="col">Fix</th></tr></thead><tbody>
+<tr><th scope="row">Turning too slowly</th><td>32 RPM for a Mk I, 64 for a Mk II, 128 above that. Gear it up, and check that the network isn't overloaded.</td></tr>
+<tr><th scope="row">Still charging or cooling</th><td>Wait. A comparator on the drive reads 2 to 14 while it charges, and 15 once a course is set.</td></tr>
+<tr><th scope="row">No course</th><td>Set one first. A pulse does nothing without it.</td></tr>
+<tr><th scope="row">No room to arrive</th><td>Raise the arrival height, or aim somewhere open.</td></tr>
+<tr><th scope="row">Too close</th><td>A warp has to be at least 128 blocks. Fly instead.</td></tr>
+<tr><th scope="row">No airship</th><td>The ship isn't assembled, or you aren't aboard.</td></tr>
+</tbody></table></div>
+<h2 id="arrive">Arriving safely</h2>
+<ul>
+<li><b>Arrive ready to fly.</b> Keep the burner lit. You come out in the air, and a cold balloon falls.</li>
+<li><b>Aim beside a mountain, not at it.</b> The ship needs room for its whole hull.</li>
+<li><b>On a server, aim near a town</b> with <code>/warpcourse town Skyport</code>. Outside towns, other players can attack you.</li>
+<li>Fit an [[aerowarptics:emergency_button]]. It stops a warp at any stage.</li>
+</ul>
+<h2 id="cooling">Wait less</h2>
+<p>A turning [[aerowarptics:cooling_vent]] against the drive halves the cooldown. The next one halves it again. Ice takes off a tenth and needs no shaft. Four coolers count, vents first. They have to be turning when you arrive.</p>
+{{make aerowarptics:cooling_vent}}
+<h2 id="anchors">A place to come back to</h2>
+<p>A [[aerowarptics:warp_anchor]] marks an exact landing spot, which is better than a town's name when you want your own dock. Right-click it to name it and choose who may use it. It works even when nobody is near. Leave room around it for the hull.</p>
+{{make aerowarptics:warp_anchor}}
+<p>A [[aerowarptics:berth]] near your anchor catches the ship and parks it. An [[aerowarptics:astrolabe]] aboard shows your anchors on a chart.</p>
+<h2 id="essence">Rift essence</h2>
+<p>Each warp sheds some Rift Essence. A [[aerowarptics:spatial_siphon]] built into the ship catches it, more for longer warps. A second siphon only adds storage. You need essence for probes, gates and chutes.</p>
+<h2 id="more">Other ways to use rifts</h2>
+<ul>
+<li><b>[[aerowarptics:rift_beacon]]:</b> calls your ship to where you point. Sneak + right-click the drive to bind it.</li>
+<li><b>[[aerowarptics:rift_probe]]:</b> maps ground nobody has visited, up to 1,000 km away, before you go.</li>
+<li><b>[[aerowarptics:rift_chute]]:</b> sends items between two chutes at any distance, even from a ship.</li>
+<li><b>[[aerowarptics:rift_gate]]:</b> a standing ring that people, animals and trains can pass through. Build one at each end.</li>
+<li><b>[[aerowarptics:rift_coupler]]:</b> lets several ships warp together. A Mk I leads one other ship, a Singularity eight.</li>
+<li><b>[[aerowarptics:spatial_stabiliser]]:</b> smooths a ship that jumps about. It needs a redstone signal.</li>
+</ul>

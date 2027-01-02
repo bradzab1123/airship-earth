@@ -1,0 +1,38 @@
+<!-- title: Power and machines -->
+<!-- description: How Create's rotation and stress work, how much each power source gives, and how many machines it can run. -->
+<h1>Power and machines</h1>
+<p class="lead">Every Create machine is turned by a shaft. Two numbers matter: how fast it turns, in RPM, and how much stress your power source can carry, in SU.</p>
+<!-- toc -->
+<h2 id="stress">How stress works</h2>
+<p>A machine's load is its stress number times its speed. Run everything twice as fast and it loads the network twice as much. If the load passes what your sources give, <b>everything stops</b>, not just the last machine.</p>
+<p>Gears change speed, not power. A large cogwheel turning a small one doubles the speed and the load. Wear [[create:goggles]] and look at a [[create:stressometer]] to see where you stand.</p>
+<h2 id="sources">Power sources</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Source</th><th scope="col">Speed</th><th scope="col">Gives</th><th scope="col">Good for</th></tr></thead><tbody>
+<tr><th scope="row">[[create:hand_crank]]</th><td class="n">32 RPM</td><td class="n">256 SU</td><td>One press, while you hold it. It makes you hungry.</td></tr>
+<tr><th scope="row">[[create:water_wheel]]</th><td class="n">8 RPM</td><td class="n">256 SU</td><td>Your first steady power. It never stops.</td></tr>
+<tr><th scope="row">[[create:large_water_wheel]]</th><td class="n">4 RPM</td><td class="n">512 SU</td><td>The best early source. Gear it up.</td></tr>
+<tr><th scope="row">[[create:windmill_bearing|Windmill]], 8 sails</th><td class="n">1 RPM</td><td class="n">512 SU</td><td>Places without water.</td></tr>
+<tr><th scope="row">Windmill, 128 sails</th><td class="n">16 RPM</td><td class="n">8,192 SU</td><td>A whole workshop. More sails than this add nothing.</td></tr>
+<tr><th scope="row">[[simulated:red_portable_engine|Portable engine]]</th><td class="n">varies</td><td class="n">64 SU per RPM</td><td>Ships. It burns furnace fuel and takes one block.</td></tr>
+<tr><th scope="row">[[create:steam_engine]]</th><td class="n">16 to 64 RPM</td><td class="n">16,384 SU</td><td>Late factories. Needs a boiler, water and heat.</td></tr>
+</tbody></table></div>
+<p>Several sources can share one network. Their SU add up, but they must turn the same way.</p>
+<h2 id="machines">What machines cost</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Machine</th><th scope="col">Stress per RPM</th><th scope="col">At 32 RPM</th></tr></thead><tbody>
+<tr><th scope="row">[[create:encased_fan]], [[create:mechanical_crafter]], [[create:mechanical_arm]]</th><td class="n">2</td><td class="n">64 SU</td></tr>
+<tr><th scope="row">[[create:mechanical_mixer]], [[create:millstone]], [[create:deployer]], [[create:mechanical_saw]], [[create:mechanical_drill]], [[create:mechanical_pump]]</th><td class="n">4</td><td class="n">128 SU</td></tr>
+<tr><th scope="row">[[aeronautics:andesite_propeller|Andesite]], [[aeronautics:wooden_propeller|wooden]] and [[aeronautics:smart_propeller|smart propellers]]</th><td class="n">4</td><td class="n">128 SU</td></tr>
+<tr><th scope="row">[[create:mechanical_press]], each [[create:crushing_wheel]]</th><td class="n">8</td><td class="n">256 SU</td></tr>
+<tr><th scope="row">[[aerowarptics:rift_drive_mk_i]]</th><td class="n">8</td><td class="n">256 SU</td></tr>
+<tr><th scope="row">[[aerowarptics:rift_drive_mk_ii]], [[aerowarptics:rift_drive_mk_iii|Mk III]]</th><td class="n">12</td><td class="n">too slow to run</td></tr>
+<tr><th scope="row">[[aerowarptics:rift_drive_singularity]]</th><td class="n">24</td><td class="n">too slow to run</td></tr>
+</tbody></table></div>
+<p>Shafts, cogwheels, belts and gearboxes cost nothing. A mixer won't work below 30 RPM.</p>
+<h2 id="first">A good first workshop</h2>
+<ol>
+<li>Two [[create:large_water_wheel|large water wheels]] on one shaft: 1,024 SU.</li>
+<li>Gear up from 4 to 32 RPM with three steps of large cogwheel to small cogwheel.</li>
+<li>One press, one mixer, one millstone and one fan then use 576 SU. That leaves room for two deployers and a saw.</li>
+</ol>
+<h2 id="brass">When you have brass</h2>
+<p>Put a [[create:rotation_speed_controller]] between the source and each group of machines. Then you can run presses slowly and deployers fast without a wall of gears.</p>

@@ -48,4 +48,11 @@ CurseForge wants the pack zip exported from its own app, with the manifest left 
 npx wrangler deploy --name airship-earth --assets ./site --compatibility-date 2026-12-31
 ```
 
+The wiki in `site/wiki` is generated, so don't edit it there. The guides are in `wiki/guides` and the short item notes in `wiki/notes.json`.
+
+- `python wiki/build.py` reads the recipes from the pack installed in the CurseForge app. Run it after changing mods or recipes.
+- `python wiki/build.py --pages` rebuilds only the guides, and doesn't need the pack.
+
+It stops if a guide names an item or recipe that doesn't exist. Commit `site/wiki` with the change.
+
 The site says the server is open and links to the pack's CurseForge page, so publish it once the pack is approved and the server is open.

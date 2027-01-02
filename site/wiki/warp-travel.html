@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warping well - Airship Earth Wiki</title>
+<meta name="description" content="How to set a course, launch, arrive safely and fix a Rift Drive that won&#x27;t go, plus anchors, cooling, probes and gates.">
+<link rel="canonical" href="https://airshipearth.com/wiki/warp-travel">
+<meta property="og:title" content="Warping well - Airship Earth Wiki">
+<meta property="og:description" content="How to set a course, launch, arrive safely and fix a Rift Drive that won&#x27;t go, plus anchors, cooling, probes and gates.">
+<meta property="og:image" content="https://airshipearth.com/share.png">
+<link rel="icon" href="../icon.png">
+<link rel="preload" href="../fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="wiki.css">
+</head>
+<body data-page="warp-travel">
+<a class="skip" href="#main">Skip to the page</a>
+<header>
+  <a class="brand" href="index.html">Airship Earth <span>Wiki</span></a>
+  <form class="find" role="search">
+    <input id="q" type="search" placeholder="Search items and guides" aria-label="Search items and guides" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+    <div id="hits" role="listbox" aria-label="Search results" hidden></div>
+  </form>
+  <a class="out" href="../">Get the pack</a>
+</header>
+<div class="cols">
+  <details class="side" open>
+    <summary>Contents</summary>
+    <nav aria-label="Wiki"><h2>Strategy</h2><ul><li><a href="getting-started.html">Your first day</a></li><li><a href="where-to-settle.html">Where to settle</a></li><li><a href="progression.html">The road to warping</a></li><li><a href="power.html">Power and machines</a></li><li><a href="ore-processing.html">More metal from ore</a></li><li><a href="first-airship.html">Your first airship</a></li><li><a href="rift-drive.html">Building a Rift Drive</a></li><li><a href="warp-travel.html" aria-current=page>Warping well</a></li><li><a href="towns.html">Towns and protection</a></li></ul><h2>Look it up</h2><ul><li><a href="items.html">All items</a></li><li><a href="recipes.html">Recipes by machine</a></li><li><a href="changed-recipes.html">Recipes this pack changes</a></li><li><a href="brewing.html">Potions</a></li><li><a href="commands.html">Commands</a></li></ul></nav>
+  </details>
+  <main id="main">
+<h1>Warping well</h1>
+<p class="lead">Set a course, wait for the charge, then give the drive a pulse of redstone. There is no launch button on the drive itself.</p>
+<nav class="toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#launch">Setting off</a></li><li><a href="#wont-go">When it won't go</a></li><li><a href="#arrive">Arriving safely</a></li><li><a href="#cooling">Wait less</a></li><li><a href="#anchors">A place to come back to</a></li><li><a href="#essence">Rift essence</a></li><li><a href="#more">Other ways to use rifts</a></li></ol></nav>
+<h2 id="launch">Setting off</h2>
+<ol>
+<li>Stand aboard the assembled ship.</li>
+<li><code>/warpcourse Mount Fuji</code> sets the course. Coordinates work too. Or write the place on a <a href="item.html#oak_sign">sign</a> aboard and sneak + right-click it.</li>
+<li>Right-click the drive. Every line should be ticked except the last.</li>
+<li>Pull the lever. Stay aboard.</li>
+</ol>
+<p>The course is set above the highest ground near the target, so you arrive in the air. If the drive can't make the warp safely, it refuses before anything moves.</p>
+<p>The first warp to a place nobody has visited can take a few minutes, because the land has to be downloaded and made. The drive holds until it is ready.</p>
+<h2 id="wont-go">When it won't go</h2>
+<p>Right-click the drive and read the list from the top. The first line without a tick is the problem.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Problem</th><th scope="col">Fix</th></tr></thead><tbody>
+<tr><th scope="row">Turning too slowly</th><td>32 RPM for a Mk I, 64 for a Mk II, 128 above that. Gear it up, and check that the network isn't overloaded.</td></tr>
+<tr><th scope="row">Still charging or cooling</th><td>Wait. A comparator on the drive reads 2 to 14 while it charges, and 15 once a course is set.</td></tr>
+<tr><th scope="row">No course</th><td>Set one first. A pulse does nothing without it.</td></tr>
+<tr><th scope="row">No room to arrive</th><td>Raise the arrival height, or aim somewhere open.</td></tr>
+<tr><th scope="row">Too close</th><td>A warp has to be at least 128 blocks. Fly instead.</td></tr>
+<tr><th scope="row">No airship</th><td>The ship isn't assembled, or you aren't aboard.</td></tr>
+</tbody></table></div>
+<h2 id="arrive">Arriving safely</h2>
+<ul>
+<li><b>Arrive ready to fly.</b> Keep the burner lit. You come out in the air, and a cold balloon falls.</li>
+<li><b>Aim beside a mountain, not at it.</b> The ship needs room for its whole hull.</li>
+<li><b>On a server, aim near a town</b> with <code>/warpcourse town Skyport</code>. Outside towns, other players can attack you.</li>
+<li>Fit an <a href="item.html#aerowarptics:emergency_button">Emergency Button</a>. It stops a warp at any stage.</li>
+</ul>
+<h2 id="cooling">Wait less</h2>
+<p>A turning <a href="item.html#aerowarptics:cooling_vent">Cooling Vent</a> against the drive halves the cooldown. The next one halves it again. Ice takes off a tenth and needs no shaft. Four coolers count, vents first. They have to be turning when you arrive.</p>
+<div class="embed" data-recipe="aerowarptics:cooling_vent"><p>Cooling Vent: 6 Brass Sheet, 1 Iron Bars, 1 Rift Casing, 1 Propeller</p></div>
+<h2 id="anchors">A place to come back to</h2>
+<p>A <a href="item.html#aerowarptics:warp_anchor">Warp Anchor</a> marks an exact landing spot, which is better than a town's name when you want your own dock. Right-click it to name it and choose who may use it. It works even when nobody is near. Leave room around it for the hull.</p>
+<div class="embed" data-recipe="aerowarptics:warp_anchor"><p>Warp Anchor: 4 Brass Sheet, 1 Rift Lens, 1 Compass, 2 Copper Casing, 1 Andesite Alloy</p></div>
+<p>A <a href="item.html#aerowarptics:berth">Berth</a> near your anchor catches the ship and parks it. An <a href="item.html#aerowarptics:astrolabe">Astrolabe Cartography Table</a> aboard shows your anchors on a chart.</p>
+<h2 id="essence">Rift essence</h2>
+<p>Each warp sheds some Rift Essence. A <a href="item.html#aerowarptics:spatial_siphon">Spatial Siphon</a> built into the ship catches it, more for longer warps. A second siphon only adds storage. You need essence for probes, gates and chutes.</p>
+<h2 id="more">Other ways to use rifts</h2>
+<ul>
+<li><b><a href="item.html#aerowarptics:rift_beacon">Rift Beacon</a>:</b> calls your ship to where you point. Sneak + right-click the drive to bind it.</li>
+<li><b><a href="item.html#aerowarptics:rift_probe">Rift Probe</a>:</b> maps ground nobody has visited, up to 1,000 km away, before you go.</li>
+<li><b><a href="item.html#aerowarptics:rift_chute">Rift Chute</a>:</b> sends items between two chutes at any distance, even from a ship.</li>
+<li><b><a href="item.html#aerowarptics:rift_gate">Rift Gate</a>:</b> a standing ring that people, animals and trains can pass through. Build one at each end.</li>
+<li><b><a href="item.html#aerowarptics:rift_coupler">Rift Coupler</a>:</b> lets several ships warp together. A Mk I leads one other ship, a Singularity eight.</li>
+<li><b><a href="item.html#aerowarptics:spatial_stabiliser">Spatial Stabiliser</a>:</b> smooths a ship that jumps about. It needs a redstone signal.</li>
+</ul>
+
+  </main>
+</div>
+<footer>
+  <p>Recipes are read from the mods in Airship Earth and may differ from other packs. In game, hover over an item in JEI and press R for its recipe or U for its uses.</p>
+  <p>The AeroWarptics recipes are adapted from Create: AeroWarptics by IceConchy, CC BY-NC-SA 4.0. Create, Create Aeronautics and the other mods belong to their authors. The icons here are our own drawings, not the game's. <a href="https://github.com/bradzab1123/airship-earth/tree/main/wiki">Fix a mistake on GitHub</a>.</p>
+  <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+</footer>
+<script src="icons.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

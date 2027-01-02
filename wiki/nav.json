@@ -1,0 +1,20 @@
+[
+  {"title": "Strategy", "pages": [
+    ["getting-started", "Your first day"],
+    ["where-to-settle", "Where to settle"],
+    ["progression", "The road to warping"],
+    ["power", "Power and machines"],
+    ["ore-processing", "More metal from ore"],
+    ["first-airship", "Your first airship"],
+    ["rift-drive", "Building a Rift Drive"],
+    ["warp-travel", "Warping well"],
+    ["towns", "Towns and protection"]
+  ]},
+  {"title": "Look it up", "pages": [
+    ["items", "All items"],
+    ["recipes", "Recipes by machine"],
+    ["changed-recipes", "Recipes this pack changes"],
+    ["brewing", "Potions"],
+    ["commands", "Commands"]
+  ]}
+]

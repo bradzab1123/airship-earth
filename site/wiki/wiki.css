@@ -1,0 +1,109 @@
+@font-face { font-family: Anybody; src: url(../fonts/anybody.woff2) format("woff2"); font-weight: 500 900; font-stretch: 75% 150%; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url(../fonts/hanken.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+/* The Table Mountain and Esja colours from the front page. */
+:root { color-scheme: light dark; --sky: #8fd0e6; --page: #e9f5f9; --slot: #c9e4ee; --ink: #0c2740; --soft: #3c5a72; --line: #0c274038; }
+@media (prefers-color-scheme: dark) { :root { --sky: #26385f; --page: #17223c; --slot: #2c3d63; --ink: #dcf3ea; --soft: #a6bfc6; --line: #dcf3ea38; } }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 84px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.55 "Hanken Grotesk", system-ui, sans-serif; }
+h1, h2, h3, .brand { font-family: Anybody, "Arial Black", sans-serif; line-height: 1.08; text-wrap: balance; }
+h1 { font-weight: 900; font-stretch: 125%; font-size: clamp(1.9rem, 4.4vw, 3rem); margin: 0 0 1rem; letter-spacing: -.01em; }
+h2 { font-weight: 800; font-stretch: 115%; font-size: 1.5rem; margin: 2.6rem 0 .8rem; }
+h3 { font-weight: 700; font-size: 1.1rem; margin: 1.6rem 0 .5rem; }
+p, main > ul, main > ol { max-width: 42rem; }
+p { margin: 0 0 1rem; }
+li { margin: .3rem 0; }
+a { color: inherit; text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+code { font: 600 .92em ui-monospace, Menlo, Consolas, monospace; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.skip { position: absolute; left: -99rem; } .skip:focus { left: 8px; top: 8px; z-index: 9; background: var(--page); padding: 8px; }
+
+header { position: sticky; top: 0; z-index: 5; background: var(--sky); display: flex; align-items: center; gap: 20px; padding: 10px max(2vw, 16px); border-bottom: 3px solid var(--ink); }
+.brand { font-weight: 900; font-stretch: 125%; font-size: 1.15rem; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.brand span { font-weight: 500; }
+.find { flex: 1; max-width: 34rem; position: relative; }
+.find input, .tools input, .tools select { width: 100%; height: 44px; padding: 0 12px; border: 3px solid var(--ink); border-radius: 0; background: var(--page); }
+.find input::placeholder, .tools input::placeholder { color: var(--soft); opacity: 1; }
+#hits { position: absolute; left: 0; right: 0; top: 100%; background: var(--page); border: 3px solid var(--ink); border-top: 0; max-height: 70vh; overflow-y: auto; }
+#hits a { display: flex; gap: 10px; align-items: center; padding: 6px 12px; text-decoration: none; }
+#hits a small { margin-left: auto; color: var(--soft); }
+#hits a:hover, #hits [aria-selected=true] { background: var(--slot); }
+#hits p { margin: 10px 12px; }
+#hits img { width: 28px; height: 28px; }
+.out { margin-left: auto; font-weight: 700; white-space: nowrap; }
+
+.cols { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); padding: 0 max(2vw, 16px); max-width: 84rem; }
+.side { padding: 28px 0; align-self: start; position: sticky; top: 67px; max-height: calc(100vh - 67px); overflow-y: auto; }
+.side summary { display: none; }
+.side h2 { font-size: 1rem; margin: 0 0 6px; } .side ul + h2 { margin-top: 24px; }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side li { margin: 0; }
+.side a { display: block; padding: 5px 10px; text-decoration: none; border-left: 3px solid var(--line); }
+.side a:hover { text-decoration: underline; }
+.side [aria-current] { border-color: var(--ink); background: var(--slot); font-weight: 700; }
+main { padding: 32px 0 80px; }
+.lead { font-size: 1.15rem; }
+.toc { border-block: 2px solid var(--line); padding: 14px 0; margin: 0 0 1.6rem; max-width: 42rem; }
+.toc ol { margin: 6px 0 0; padding: 0; list-style: none; columns: 2 14rem; }
+
+.scroll { overflow-x: auto; margin: 0 0 1.2rem; }
+table { border-collapse: collapse; min-width: min(100%, 34rem); max-width: 60rem; }
+th, td { text-align: left; vertical-align: top; padding: 9px 18px 9px 0; border-bottom: 1px solid var(--line); }
+thead th { border-bottom: 2px solid var(--ink); }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.facts th { font-weight: 700; white-space: nowrap; }
+.warn { border: 3px solid var(--ink); padding: 14px 16px; max-width: 42rem; margin: 0 0 1.2rem; }
+.warn > :last-child { margin: 0; }
+
+/* Recipes */
+.cards { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; margin: 0 0 1rem; }
+.embed { margin: 0 0 1.2rem; max-width: 42rem; } .embed .card { width: 100%; }
+.card { background: var(--sky); padding: 14px 16px 12px; max-width: 42rem; flex: 1 1 20rem; }
+.card .how { display: flex; flex-wrap: wrap; gap: 2px 14px; justify-content: space-between; font-weight: 700; margin: 0 0 10px; }
+.card .how span { font-weight: 400; }
+.make { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.grid { display: grid; gap: 3px; flex: none; }
+.slot { position: relative; width: 48px; height: 48px; background: var(--page); display: grid; place-items: center; text-decoration: none; flex: none; }
+.slot img { width: 36px; height: 36px; }
+a.slot:hover { outline: 3px solid var(--ink); }
+.slot b { position: absolute; right: 2px; bottom: 0; font-size: .85rem; line-height: 1.2; background: var(--page); padding: 0 2px; }
+.slot i { position: absolute; left: 3px; top: 1px; font: 700 .7rem/1.2 "Hanken Grotesk", sans-serif; }
+.arrow { font-size: 1.6rem; line-height: 1; }
+.outs { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.outs > div { display: flex; align-items: center; gap: 8px; }
+.outs small { display: block; color: inherit; }
+.need { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: .97rem; }
+.need li { margin: 0; }
+.steps { margin: 10px 0 0; padding-left: 1.3rem; font-size: .97rem; }
+.card .note { margin: 10px 0 0; font-size: .97rem; }
+
+.title { display: flex; align-items: center; gap: 18px; margin-bottom: 1rem; } .title h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.title img { width: 84px; height: 84px; background: var(--slot); padding: 10px; flex: none; }
+.chips { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0 18px; max-width: none; }
+.chips li { margin: 0; }
+.chips a, .chips span { display: flex; gap: 10px; align-items: center; padding: 6px 0; min-height: 44px; text-decoration: none; line-height: 1.25; }
+.chips a:hover { text-decoration: underline; }
+.chips img { width: 30px; height: 30px; flex: none; }
+.more { border: 3px solid var(--ink); background: none; padding: 8px 16px; font-weight: 700; margin: 0 0 1rem; }
+.more:hover { background: var(--ink); color: var(--page); }
+.tools { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 1.2rem; } .tools label { flex: 1 1 14rem; max-width: 24rem; font-weight: 700; }
+.guides { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0 28px; margin: 0; max-width: none !important; }
+.guides li { border-top: 2px solid var(--ink); padding: 12px 0 18px; margin: 0; }
+.guides a { font-weight: 700; display: block; }
+
+footer { background: var(--sky); border-top: 3px solid var(--ink); padding: 28px max(2vw, 16px); font-size: .95rem; }
+footer p { max-width: 60rem; } footer p:last-child { margin: 0; }
+
+@media (max-width: 820px) {
+  header { flex-wrap: wrap; gap: 8px 14px; } .find { order: 3; flex-basis: 100%; max-width: none; }
+  html { scroll-padding-top: 130px; }
+  .cols { display: block; }
+  .side { position: static; max-height: none; padding: 0; border-bottom: 2px solid var(--line); }
+  .side summary { display: block; padding: 14px 0; font-weight: 700; cursor: pointer; }
+  .side nav { padding-bottom: 18px; } .side a { padding: 9px 10px; }
+  main { padding-top: 24px; }
+}
+@media (max-width: 420px) { .title { gap: 14px; } .title h1 { font-size: 1.5rem; } .title img { width: 68px; height: 68px; } .slot { width: 42px; height: 42px; } .slot img { width: 32px; height: 32px; } .card { padding-inline: 12px; } }

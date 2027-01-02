@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commands - Airship Earth Wiki</title>
+<meta name="description" content="Commands for homes, towns, warp courses and ships in Airship Earth.">
+<link rel="canonical" href="https://airshipearth.com/wiki/commands">
+<meta property="og:title" content="Commands - Airship Earth Wiki">
+<meta property="og:description" content="Commands for homes, towns, warp courses and ships in Airship Earth.">
+<meta property="og:image" content="https://airshipearth.com/share.png">
+<link rel="icon" href="../icon.png">
+<link rel="preload" href="../fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="wiki.css">
+</head>
+<body data-page="commands">
+<a class="skip" href="#main">Skip to the page</a>
+<header>
+  <a class="brand" href="index.html">Airship Earth <span>Wiki</span></a>
+  <form class="find" role="search">
+    <input id="q" type="search" placeholder="Search items and guides" aria-label="Search items and guides" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+    <div id="hits" role="listbox" aria-label="Search results" hidden></div>
+  </form>
+  <a class="out" href="../">Get the pack</a>
+</header>
+<div class="cols">
+  <details class="side" open>
+    <summary>Contents</summary>
+    <nav aria-label="Wiki"><h2>Strategy</h2><ul><li><a href="getting-started.html">Your first day</a></li><li><a href="where-to-settle.html">Where to settle</a></li><li><a href="progression.html">The road to warping</a></li><li><a href="power.html">Power and machines</a></li><li><a href="ore-processing.html">More metal from ore</a></li><li><a href="first-airship.html">Your first airship</a></li><li><a href="rift-drive.html">Building a Rift Drive</a></li><li><a href="warp-travel.html">Warping well</a></li><li><a href="towns.html">Towns and protection</a></li></ul><h2>Look it up</h2><ul><li><a href="items.html">All items</a></li><li><a href="recipes.html">Recipes by machine</a></li><li><a href="changed-recipes.html">Recipes this pack changes</a></li><li><a href="brewing.html">Potions</a></li><li><a href="commands.html" aria-current=page>Commands</a></li></ul></nav>
+  </details>
+  <main id="main">
+<h1>Commands</h1>
+<p class="lead">Press T, then type the command. Words in &lt;brackets&gt; are yours to fill in. Words in [square brackets] are optional.</p>
+<nav class="toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#home">Home</a></li><li><a href="#warp">Travel</a></li><li><a href="#town">Towns</a></li></ol></nav>
+<h2 id="home">Home</h2>
+<div class="scroll"><table><tbody>
+<tr><th scope="row"><code>/homestead find &lt;name&gt;</code></th><td>Search towns, mountains and landmarks</td></tr>
+<tr><th scope="row"><code>/homestead scout &lt;place&gt;</code></th><td>Visit a place before you choose a home. A name or coordinates</td></tr>
+<tr><th scope="row"><code>/homestead set [name]</code></th><td>Make this your home and spawn point. Scouting then turns off</td></tr>
+<tr><th scope="row"><code>/homestead move [name]</code></th><td>Make <code>/home</code> bring you to where you stand. Land you already have stays yours</td></tr>
+<tr><th scope="row"><code>/homestead reset</code></th><td>Give up your home and choose again. It tells you what you lose first</td></tr>
+<tr><th scope="row"><code>/homestead status</code></th><td>Show your home and when <code>/home</code> is ready</td></tr>
+<tr><th scope="row"><code>/home</code></th><td>Go home. Stand still for 5 seconds. Once every 15 minutes</td></tr>
+<tr><th scope="row"><code>/guide</code>, <code>/guide off</code></th><td>Show the steps for new players again, or turn them off</td></tr>
+</tbody></table></div>
+<h2 id="warp">Travel</h2>
+<div class="scroll"><table><tbody>
+<tr><th scope="row"><code>/warpcourse &lt;place&gt;</code></th><td>Set your ship's course. A name or coordinates</td></tr>
+<tr><th scope="row"><code>/warpcourse find &lt;name&gt;</code></th><td>Search for a destination</td></tr>
+<tr><th scope="row"><code>/warpcourse town &lt;town&gt;</code></th><td>Set a course for a listed town</td></tr>
+<tr><th scope="row"><code>/whereami</code></th><td>Your real coordinates, the nearest town and a satellite link</td></tr>
+<tr><th scope="row"><b>J</b></th><td>Satellite map, if your version of the pack has it</td></tr>
+<tr><th scope="row"><b>V</b></th><td>Voice chat settings</td></tr>
+<tr><th scope="row"><b>K</b></th><td>Turn shaders on or off</td></tr>
+</tbody></table></div>
+<h2 id="town">Towns</h2>
+<div class="scroll"><table><tbody>
+<tr><th scope="row"><code>/town create &lt;name&gt;</code></th><td>Found a town here and claim 3x3 chunks</td></tr>
+<tr><th scope="row"><code>/town claim [radius]</code>, <code>/town unclaim [radius]</code></th><td>Protect more land, or release it</td></tr>
+<tr><th scope="row"><code>/oparties member invite &lt;player&gt;</code></th><td>Invite a friend, who can build at once</td></tr>
+<tr><th scope="row"><code>/town open</code>, <code>/town close</code></th><td>Let strangers join as newcomers, or stop</td></tr>
+<tr><th scope="row"><code>/town trust &lt;player&gt;</code></th><td>Let a newcomer build</td></tr>
+<tr><th scope="row"><code>/town remove &lt;player&gt;</code></th><td>Send a newcomer away</td></tr>
+<tr><th scope="row"><code>/town show</code>, <code>/town hide</code></th><td>Put the town on the public list, or take it off</td></tr>
+<tr><th scope="row"><code>/town list</code>, <code>/town info [town]</code></th><td>See listed towns</td></tr>
+<tr><th scope="row"><code>/town join &lt;town&gt;</code>, <code>/town leave</code></th><td>Join an open town, or leave</td></tr>
+<tr><th scope="row"><code>/town move</code>, <code>/town rename &lt;name&gt;</code></th><td>Change where visitors arrive, or the name</td></tr>
+<tr><th scope="row"><code>/homestead scout town &lt;town&gt;</code></th><td>Visit a listed town before you settle</td></tr>
+</tbody></table></div>
+
+  </main>
+</div>
+<footer>
+  <p>Recipes are read from the mods in Airship Earth and may differ from other packs. In game, hover over an item in JEI and press R for its recipe or U for its uses.</p>
+  <p>The AeroWarptics recipes are adapted from Create: AeroWarptics by IceConchy, CC BY-NC-SA 4.0. Create, Create Aeronautics and the other mods belong to their authors. The icons here are our own drawings, not the game's. <a href="https://github.com/bradzab1123/airship-earth/tree/main/wiki">Fix a mistake on GitHub</a>.</p>
+  <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+</footer>
+<script src="icons.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>

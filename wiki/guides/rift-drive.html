@@ -1,0 +1,58 @@
+<!-- title: Building a Rift Drive -->
+<!-- description: How to make a Mk I Rift Drive in Airship Earth step by step: warp dust, warp crystals, stabiliser rings, rift lens and rift core. -->
+<h1>Building a Rift Drive</h1>
+<p class="lead">The Rift Drive warps your whole ship, with everyone aboard. The first one takes 10 amethyst shards and 5 ender pearls, plus Create parts. You need the Nether for it, but not the End.</p>
+<p>This pack changes these recipes, so other AeroWarptics guides will be wrong.</p>
+<!-- toc -->
+<h2 id="shopping">Shopping list</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Bring</th><th scope="col">For</th></tr></thead><tbody>
+<tr><th scope="row">10 [[amethyst_shard|amethyst shards]]</th><td>8 for warp dust, 2 for the lens</td></tr>
+<tr><th scope="row">5 [[ender_pearl|ender pearls]]</th><td>4 for warp dust, 1 for the lens</td></tr>
+<tr><th scope="row">14 [[create:brass_ingot|brass ingots]]</th><td>8 pressed into sheets, 4 for casings, 2 for the core</td></tr>
+<tr><th scope="row">1 [[create:precision_mechanism]]</th><td>The core</td></tr>
+<tr><th scope="row">2 [[create:electron_tube|electron tubes]]</th><td>The core</td></tr>
+<tr><th scope="row">2 [[create:cogwheel|cogwheels]], 1 [[create:shaft]], 1 [[glass]], 4 stripped logs</th><td>Rings, drive, lens and casings</td></tr>
+</tbody></table></div>
+<p>You also need a mixer, a press, a basin, a fed Blaze Burner, and an [[create:encased_fan]] blowing through soul fire.</p>
+<h2 id="dust">1. Warp dust</h2>
+<p>Mix it four times, for 8 dust.</p>
+{{recipe aerowarptics:warp_dust_from_mixing}}
+<h2 id="crystal">2. Warp crystals</h2>
+<p>Blow the fan through soul fire onto the dust. Then press each shard. You need 8 crystals: 3 for each ring and 2 for the core.</p>
+{{recipe aerowarptics:warp_shard}}
+{{recipe aerowarptics:warp_crystal}}
+<h2 id="ring">3. Two stabiliser rings</h2>
+{{make aerowarptics:stabiliser_ring}}
+<h2 id="lens">4. Rift lens</h2>
+<p>This one is compacted: a press over the heated basin, not a mixer.</p>
+{{make aerowarptics:rift_lens}}
+<h2 id="core">5. Rift core</h2>
+{{make aerowarptics:rift_core}}
+<h2 id="drive">6. The drive</h2>
+{{make aerowarptics:rift_drive_mk_i}}
+<h2 id="fit">Fit it to the ship</h2>
+<ol>
+<li>Place it anywhere on the ship before you assemble, or on the assembled ship.</li>
+<li>Turn its shaft at 32 RPM or more. 64 RPM charges it at full speed and takes 512 SU.</li>
+<li>Right-click the drive and set the <b>Bow</b>, until the needle points at the front of your ship. Skip this and you arrive flying backwards.</li>
+<li>Put a [[lever]] or button against it. That is how you launch.</li>
+</ol>
+<p>Now read <a href="warp-travel.html">Warping well</a>.</p>
+<h2 id="upgrades">Upgrades</h2>
+<p>Every drive in this pack reaches the whole planet. Better ones are quicker to get going again, and need faster shafts.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Drive</th><th scope="col">Full charge</th><th scope="col">Cooldown</th><th scope="col">Lowest speed</th><th scope="col">Full speed</th><th scope="col">Stress at full speed</th></tr></thead><tbody>
+<tr><th scope="row">[[aerowarptics:rift_drive_mk_i|Mk I]]</th><td class="n">30 s</td><td class="n">30 s</td><td class="n">32 RPM</td><td class="n">64 RPM</td><td class="n">512 SU</td></tr>
+<tr><th scope="row">[[aerowarptics:rift_drive_mk_ii|Mk II]]</th><td class="n">20 s</td><td class="n">20 s</td><td class="n">64 RPM</td><td class="n">128 RPM</td><td class="n">1,536 SU</td></tr>
+<tr><th scope="row">[[aerowarptics:rift_drive_mk_iii|Mk III]]</th><td class="n">15 s</td><td class="n">15 s</td><td class="n">128 RPM</td><td class="n">256 RPM</td><td class="n">3,072 SU</td></tr>
+<tr><th scope="row">[[aerowarptics:rift_drive_singularity|Singularity]]</th><td class="n">10 s</td><td class="n">10 s</td><td class="n">128 RPM</td><td class="n">256 RPM</td><td class="n">6,144 SU</td></tr>
+</tbody></table></div>
+<p>Each drive is built from the one before. What an upgrade adds, counting everything inside its parts:</p>
+<div class="scroll"><table><thead><tr><th scope="col">To</th><th scope="col">Amethyst shards</th><th scope="col">Ender pearls</th><th scope="col">Hard to get</th></tr></thead><tbody>
+<tr><th scope="row">Mk II</th><td class="n">16</td><td class="n">8</td><td>2 precision mechanisms</td></tr>
+<tr><th scope="row">Mk III</th><td class="n">28</td><td class="n">16</td><td>2 [[end_crystal|end crystals]], so 2 [[ghast_tear|ghast tears]]</td></tr>
+<tr><th scope="row">Singularity</th><td class="n">52</td><td class="n">16</td><td>12 [[shulker_shell|shulker shells]], 4 [[echo_shard|echo shards]], 2 end crystals, 1 precision mechanism</td></tr>
+</tbody></table></div>
+<p>A 30 second wait is rarely worth 28 shards. Fit a [[aerowarptics:cooling_vent]] first.</p>
+{{make aerowarptics:rift_drive_mk_ii}}
+{{make aerowarptics:rift_drive_mk_iii}}
+{{make aerowarptics:rift_drive_singularity}}
