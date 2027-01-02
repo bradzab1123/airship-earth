@@ -17,6 +17,7 @@ This mod connects **Earth Platform** (a 1:1 scale Earth) with **Create: AeroWarp
 - `/homestead find <name>` searches for a place.
 - `/homestead scout <place>` takes you there to look around.
 - `/homestead set [name]` locks in your home and spawn point. Scouting then turns off.
+- `/homestead move` (1.6.0) changes where `/home` takes you. `/homestead reset` (1.6.0) gives up your home so you can choose again.
 - `/home` brings you back after standing still for 5 seconds, with a 15 minute cooldown.
 
 ## Towns
@@ -33,11 +34,12 @@ With **Open Parties and Claims** installed, players can found towns.
 ## For servers
 
 - `scoutLimit` in `config/earthwarpbridge-common.toml` limits scouting trips. It is unlimited by default.
+- `resetCooldownHours` (1.6.0) in the same file: how long players wait between resets of their own home. There is no wait by default.
 - `exploreFirst` in the same file, for dedicated servers: players without a home fly around unharmed, and can't build, fight or take anything, until `/homestead set`. It is off by default.
 - `safeTowns` (1.5.0) in the same file: players can't hurt each other on a town's land. It is on by default. Homes that aren't part of a town don't count.
 
 - `/earth goto`, `home`, `sethome`, `delhome`, `tp` and `random` are blocked for non-operators, so players can't teleport out of danger.
-- `/homestead reset <player>` lets an operator clear a player's home.
+- `/homestead reset <player>` lets an operator clear someone else's home.
 - **Simple Voice Chat on one port** (1.4.0): with `port=-1` in `config/voicechat/voicechat-server.properties`, voice chat shares the game's UDP port with Sable, for hosts that only open one.
 - Players joining a server don't need this mod. Only the server does.
 

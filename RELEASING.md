@@ -25,7 +25,7 @@ CurseForge rejects packs holding jars it doesn't host, and wants the zip exporte
 
 ## Before publishing 1.1.0
 
-`bridge` in `modpack/pack.json` points at Earth Warp Bridge 1.3.0, file 10805858, approved 2027-01-01. The public server runs a newer one: 1.4.0 lets voice chat share the game's port, and 1.5.0 makes towns safe from PvP. Players don't need either, so the pack can stay on 1.3.0.
+`bridge` in `modpack/pack.json` points at Earth Warp Bridge 1.3.0, file 10805858, approved 2027-01-01. The public server runs a newer one: 1.4.0 lets voice chat share the game's port, 1.5.0 makes towns safe from PvP, and 1.6.0 lets players move or reset their own home. Players don't need any of these, so the pack can stay on 1.3.0.
 
 The pack's own CurseForge project is 1928003. It uses the same custom licence as the mod: MIT for the code, CC BY-NC-SA 4.0 for the AeroWarptics recipes.
 

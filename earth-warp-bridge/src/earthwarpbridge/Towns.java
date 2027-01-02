@@ -300,6 +300,10 @@ final class Towns {
         return party != null && party.getOwner().getUUID().equals(claim.getPlayerId()) && byParty(party.getId()) != null;
     }
 
+    static boolean inParty(MinecraftServer server, UUID player) {
+        return parties(server).getPartyByMember(player) != null;
+    }
+
     /** Frees the land that came with a home, unless it is part of a town now. */
     static void releaseHome(MinecraftServer server, UUID player, BlockPos home) {
         if (parties(server).getPartyByMember(player) != null) {

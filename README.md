@@ -92,13 +92,15 @@ Friends need the same pack version as the server.
 | `/homestead find <name>` | Search towns, mountains and landmarks |
 | `/homestead scout <place or lat lon>` | Visit a place before choosing a home |
 | `/homestead set [name]` | Lock in your home and spawn point. Scouting then turns off |
+| `/homestead move [name]` | Make `/home` bring you to where you stand now. Land you already have stays yours |
+| `/homestead reset` | Give up your home and choose again. It tells you what you lose and asks you to confirm |
 | `/homestead status` | Show your home and cooldown |
 | `/guide`, `/guide off` | Show the step-by-step guide for new players again, or turn it off |
 | `/homestead credits` | Show who made the map data |
 | `/home` | Return home (5 second wait, 15 minute cooldown) |
 | `/warpcourse <place or lat lon>` | Set your airship's Rift Drive course |
 | `/warpcourse find <name>` | Search for a destination |
-| `/homestead reset <player>` | Operators: let a player choose again |
+| `/homestead reset <player>` | Operators: reset someone else's home |
 
 You can also write a place on a sign aboard your airship and sneak + right-click it.
 

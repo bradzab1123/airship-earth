@@ -143,7 +143,7 @@ final class Guide {
             player.sendSystemMessage(text("Protect a ship: put a Claim Block aboard, use it and press Activate"));
         }
         player.sendSystemMessage(text("Travel by airship: ").append(type("/warpcourse <place>", "/warpcourse ")).append(text(" sets a Rift Drive's course")));
-        player.sendSystemMessage(text("Go back home: ").append(run("/home", "/home")));
+        player.sendSystemMessage(text("Go back home: ").append(run("/home", "/home")).append(text(". Change where it goes: ")).append(type("/homestead move", "/homestead move")));
         if (EarthWarpBridge.TOWNS) {
             player.sendSystemMessage(Component.literal(decayRule()).withStyle(ChatFormatting.YELLOW));
             player.sendSystemMessage(text("More: ").append(run("/town help", "/town help")).append(text(" or ")).append(run("/guide", "/guide")));
@@ -205,7 +205,7 @@ final class Guide {
                 title(player, "Step 2 of 4: Make a home");
                 player.sendSystemMessage(text(Explorer.is(player) ? "Like it here? Land, then " : "Like it here? ").append(type("/homestead set <name>", "/homestead set ")));
                 player.sendSystemMessage(text("Not yet? Keep looking with ").append(type("/homestead scout <place>", "/homestead scout ")));
-                player.sendSystemMessage(text((EarthWarpBridge.TOWNS ? "Your home protects the land around it, about 48 blocks across. " : "") + "You only choose once" + (Explorer.is(player) ? ", and then you play in survival." : ", and scouting ends.")));
+                player.sendSystemMessage(text((EarthWarpBridge.TOWNS ? "Your home protects the land around it, about 48 blocks across. " : "") + (Explorer.is(player) ? "Then you play in survival." : "Then scouting ends.") + " You can move it later with /homestead move."));
             }
             case TOWN -> {
                 title(player, "Step 3 of 4: Start a town");
