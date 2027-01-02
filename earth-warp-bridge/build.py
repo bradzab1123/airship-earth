@@ -22,6 +22,7 @@ NEOFORGE, MC = "21.1.267", "1.21.1"
 def classpath(tmp):
     lib = CF / "Install/libraries"
     cp = sorted((lib / f"net/neoforged/neoforge/{NEOFORGE}").glob("*.jar"))
+    neo = len(cp)
     cp += sorted((lib / "net/minecraft/client").glob(f"{MC}-*/*.jar"))
     for v in (MC, f"neoforge-{NEOFORGE}"):
         data = json.loads((CF / f"Install/versions/{v}/{v}.json").read_text(encoding="utf-8"))
@@ -39,6 +40,8 @@ def classpath(tmp):
                 cp.append(out)
                 nested(zipfile.ZipFile(io.BytesIO(body)))
 
+    for j in list(cp[:neo]):  # NeoForge carries MixinExtras inside its jar
+        nested(zipfile.ZipFile(j))
     for j in sorted((INSTANCE / "mods").glob("*.jar")):
         if not j.name.startswith("earth-warp-bridge"):
             cp.append(j)

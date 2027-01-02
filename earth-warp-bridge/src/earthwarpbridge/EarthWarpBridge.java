@@ -150,6 +150,7 @@ public class EarthWarpBridge {
         container.registerConfig(ModConfig.Type.COMMON, CONFIG_SPEC);
         NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.register(new Explorer());
+        NeoForge.EVENT_BUS.register(new LocalRain());
         if (TOWNS) {
             NeoForge.EVENT_BUS.register(new SafeTowns());
         }

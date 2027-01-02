@@ -10,6 +10,9 @@
     "MultiMiningMixin",
     "PhysicsAssemblerMixin",
     "PlaceSpringMixin",
+    "RainLandsMixin",
+    "RainOnFireMixin",
+    "RainingAtMixin",
     "RopeBreakMixin",
     "ServerConnectionListenerAccessor",
     "SimAssemblyHelperMixin"
